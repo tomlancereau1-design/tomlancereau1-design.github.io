@@ -1,0 +1,38 @@
+{
+  "_comment": "type: damage | heal | buff | shield | summon | blink. target: enemy | self | ally_lowest | allies. cond: hpBelow (PV du lanceur), allyHpBelow, minEnemiesInRange.",
+  "skills": [
+    { "id": "sk_acid_spit", "name": "Crachat acide", "description": "Dégâts à distance + poison.", "type": "damage", "target": "enemy", "range": 160, "cooldown": 6, "power": 1.6, "status": { "id": "poison", "duration": 4, "chance": 1 }, "cond": {}, "color": "#9dff00" },
+    { "id": "sk_heavy_strike", "name": "Frappe lourde", "description": "Un coup puissant.", "type": "damage", "target": "enemy", "range": 28, "cooldown": 5, "power": 2.2, "cond": {}, "color": "#ff5555" },
+    { "id": "sk_shockwave", "name": "Onde de choc", "description": "Dégâts de zone + étourdissement.", "type": "damage", "target": "enemy", "range": 60, "aoeRadius": 70, "cooldown": 9, "power": 1.2, "status": { "id": "stun", "duration": 1.2, "chance": 0.8 }, "cond": { "minEnemiesInRange": 2 }, "color": "#ffd166" },
+    { "id": "sk_regen_pulse", "name": "Pulsation régénérante", "description": "Soigne l'allié le plus blessé.", "type": "heal", "target": "ally_lowest", "range": 200, "cooldown": 8, "healAtkMult": 1.5, "healPct": 0.08, "cond": { "allyHpBelow": 0.7 }, "color": "#50fa7b" },
+    { "id": "sk_war_cry", "name": "Cri de guerre", "description": "Augmente l'attaque de l'escouade.", "type": "buff", "target": "allies", "range": 0, "cooldown": 14, "status": { "id": "atk_up", "duration": 6, "chance": 1 }, "cond": { "minEnemiesInRange": 1 }, "color": "#ff79c6" },
+    { "id": "sk_spore_cloud", "name": "Nuage de spores", "description": "Ralentit une cible.", "type": "damage", "target": "enemy", "range": 170, "cooldown": 7, "power": 0.8, "status": { "id": "slow", "duration": 3, "chance": 1 }, "cond": {}, "color": "#c792ea" },
+    { "id": "sk_queen_roar", "name": "Rugissement de la Reine", "description": "Étourdit et blesse toute l'escouade.", "type": "damage", "target": "enemy", "range": 90, "aoeRadius": 260, "cooldown": 12, "power": 1.0, "status": { "id": "stun", "duration": 1.5, "chance": 1 }, "cond": {}, "color": "#ff2d95" },
+    {"id": "sk_venom_bite", "name": "Morsure venimeuse", "description": "Morsure + poison.", "type": "damage", "target": "enemy", "range": 28, "cooldown": 5, "power": 1.0, "status": {"id": "poison", "duration": 5, "chance": 1}, "cond": {}, "color": "#9dff00"},
+    {"id": "sk_frost_burst", "name": "Éclat de givre", "description": "Zone + ralentissement.", "type": "damage", "target": "enemy", "range": 150, "aoeRadius": 60, "cooldown": 8, "power": 0.9, "status": {"id": "slow", "duration": 3, "chance": 1}, "cond": {}, "color": "#8be9fd"},
+    {"id": "sk_rage", "name": "Rage", "description": "Augmente l'attaque quand les PV sont bas.", "type": "buff", "target": "self", "range": 0, "cooldown": 15, "status": {"id": "atk_up", "duration": 6, "chance": 1}, "cond": {"hpBelow": 0.6}, "color": "#ff5555"},
+    {"id": "sk_barrier", "name": "Barrière cristalline", "description": "Augmente la défense de l'équipe.", "type": "buff", "target": "allies", "range": 0, "cooldown": 14, "status": {"id": "def_up", "duration": 6, "chance": 1}, "cond": {"minEnemiesInRange": 1}, "color": "#00e5ff"},
+    {"id": "sk_flame_breath", "name": "Souffle ardent", "description": "Zone + brûlure.", "type": "damage", "target": "enemy", "range": 120, "aoeRadius": 50, "cooldown": 7, "power": 1.1, "status": {"id": "burn", "duration": 4, "chance": 1}, "cond": {}, "color": "#ff9f1c"},
+
+    {"id": "sk_dive_strike", "name": "Frappe plongeante", "description": "Frappe puissante sur un ennemi éloigné.", "type": "damage", "target": "enemy", "range": 260, "cooldown": 7, "power": 1.8, "cond": {}, "color": "#ffe14d"},
+    {"id": "sk_frenzy_bite", "name": "Morsure vorace", "description": "Morsure puissante.", "type": "damage", "target": "enemy", "range": 28, "cooldown": 6, "power": 1.6, "cond": {}, "color": "#ff3860"},
+    {"id": "sk_bio_link", "name": "Lien biologique", "description": "Bouclier d'énergie pour toute l'escouade.", "type": "shield", "target": "allies", "range": 0, "cooldown": 11, "shieldAtkMult": 1.2, "shieldPct": 0.06, "cond": {"minEnemiesInRange": 1}, "color": "#7dffb3"},
+    {"id": "sk_guardian_shield", "name": "Bouclier gardien", "description": "Protège l'allié le plus blessé.", "type": "shield", "target": "ally_lowest", "range": 220, "cooldown": 9, "shieldAtkMult": 1.5, "shieldPct": 0.08, "cond": {"allyHpBelow": 0.85}, "color": "#8be9fd"},
+    {"id": "sk_spore_burst", "name": "Explosion de spores", "description": "Zone : affaiblit les ennemis (ATQ et DÉF réduites).", "type": "damage", "target": "enemy", "range": 160, "aoeRadius": 60, "cooldown": 8, "power": 0.7, "status": {"id": "weaken", "duration": 4, "chance": 1}, "cond": {}, "color": "#c792ea"},
+    {"id": "sk_corrode", "name": "Jet corrosif", "description": "Dissout la défense d'une cible.", "type": "damage", "target": "enemy", "range": 150, "cooldown": 7, "power": 0.9, "status": {"id": "corrode", "duration": 5, "chance": 1}, "cond": {}, "color": "#c6ff3a"},
+    {"id": "sk_mirror_wall", "name": "Mur miroir", "description": "Bouclier personnel (le passif renvoie une partie des dégâts).", "type": "shield", "target": "self", "range": 0, "cooldown": 12, "shieldAtkMult": 0, "shieldPct": 0.25, "cond": {"minEnemiesInRange": 1}, "color": "#e0f7ff"},
+    {"id": "sk_replica", "name": "Réplique", "description": "Crée une copie temporaire (50% des stats).", "type": "summon", "target": "self", "range": 0, "cooldown": 18, "duration": 8, "statMult": 0.5, "cond": {"minEnemiesInRange": 1}, "color": "#c792ea"},
+    {"id": "sk_phase_step", "name": "Pas spectral", "description": "Se téléporte derrière un ennemi éloigné.", "type": "blink", "target": "enemy", "range": 280, "cooldown": 8, "cond": {}, "color": "#e0e0ff"}
+  ],
+  "statuses": [
+    { "id": "poison", "name": "Poison", "color": "#9dff00", "dotAtkMult": 0.35, "tickInterval": 1, "fx": "bubbles" },
+    { "id": "stun", "name": "Étourdi", "color": "#ffd166", "stun": true, "fx": "stars" },
+    { "id": "slow", "name": "Ralenti", "color": "#8be9fd", "speedMult": 0.5, "fx": "frost" },
+    { "id": "atk_up", "name": "Enragé", "color": "#ff79c6", "atkMult": 1.3, "fx": "rage" },
+    { "id": "def_up", "name": "Blindé", "color": "#00e5ff", "defMult": 1.4, "fx": "shield" },
+    {"id": "burn", "name": "Brûlure", "color": "#ff9f1c", "dotAtkMult": 0.45, "tickInterval": 1, "fx": "flames"},
+
+    {"id": "weaken", "name": "Affaibli", "color": "#c792ea", "atkMult": 0.8, "defMult": 0.85, "fx": "bubbles"},
+    {"id": "corrode", "name": "Corrodé", "color": "#c6ff3a", "defMult": 0.7, "fx": "bubbles"}
+  ]
+}

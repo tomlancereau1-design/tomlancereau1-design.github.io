@@ -1,0 +1,76 @@
+{
+  "_comment": "Espèces de démonstration. Voir ASSET_GUIDE.md pour le détail du champ 'visual'. 'sprite': null => placeholder automatique.",
+  "species": [
+    {
+      "id": "sp_crawler",
+      "name": "Rampant",
+      "description": "Créature polyvalente de corps à corps.",
+      "unlock": null,
+      "baseStats": { "hp": 100, "atk": 12, "def": 5, "spd": 100, "acc": 90, "crit": 5, "regen": 0.5 },
+      "attack": { "range": 22, "cooldown": 1.0, "power": 1.0 },
+      "skills": [],
+      "ai": { "targeting": "nearest" },
+      "incubation": { "cost": { "biomass": 15, "dna": 10 }, "duration": 20 },
+      "visual": {
+        "size": { "width": 40, "height": 40 },
+        "anchor": { "x": 0.5, "y": 0.5 },
+        "placeholder": { "shape": "circle", "color": "#00e5ff" },
+        "variants": { "default": {} },
+        "stages": {
+          "larva": { "scale": 0.7, "layers": { "body": { "sprite": null } }, "slotOffsets": {} },
+          "young": { "scale": 0.9, "layers": { "body": { "sprite": null } } },
+          "mature": { "scale": 1.1, "layers": { "body": { "sprite": null } } },
+          "alpha": { "scale": 1.35, "layers": { "body": { "sprite": null } } }
+        }
+      }
+    },
+    {
+      "id": "sp_spitter",
+      "name": "Cracheur",
+      "description": "Fragile mais attaque à distance.",
+      "unlock": { "cost": { "rare": 2 } },
+      "baseStats": { "hp": 70, "atk": 14, "def": 2, "spd": 95, "acc": 100, "crit": 8, "regen": 0.3 },
+      "attack": { "range": 150, "cooldown": 1.3, "power": 1.0 },
+      "skills": ["sk_acid_spit"],
+      "ai": { "targeting": "lowestHp" },
+      "incubation": { "cost": { "biomass": 25, "dna": 20 }, "duration": 35 },
+      "visual": {
+        "size": { "width": 36, "height": 36 },
+        "placeholder": { "shape": "diamond", "color": "#b388ff" },
+        "stages": {
+          "larva": { "scale": 0.7, "layers": { "body": { "sprite": null } } },
+          "young": { "scale": 0.9, "layers": { "body": { "sprite": null } } },
+          "mature": { "scale": 1.1, "layers": { "body": { "sprite": null } } },
+          "alpha": { "scale": 1.35, "layers": { "body": { "sprite": null } } }
+        }
+      }
+    },
+    {
+      "id": "sp_brute",
+      "name": "Colosse",
+      "description": "Lent et résistant, protège l'escouade.",
+      "unlock": { "cost": { "rare": 3 } },
+      "baseStats": { "hp": 190, "atk": 9, "def": 12, "spd": 70, "acc": 85, "crit": 2, "regen": 1.0 },
+      "attack": { "range": 26, "cooldown": 1.5, "power": 1.2 },
+      "skills": ["sk_shockwave"],
+      "ai": { "targeting": "nearest" },
+      "incubation": { "cost": { "biomass": 40, "dna": 30 }, "duration": 50 },
+      "visual": {
+        "size": { "width": 52, "height": 52 },
+        "placeholder": { "shape": "square", "color": "#39ff14" },
+        "stages": {
+          "larva": { "scale": 0.7, "layers": { "body": { "sprite": null } } },
+          "young": { "scale": 0.9, "layers": { "body": { "sprite": null } } },
+          "mature": { "scale": 1.1, "layers": { "body": { "sprite": null } } },
+          "alpha": { "scale": 1.35, "layers": { "body": { "sprite": null } } }
+        }
+      }
+    },
+
+    {"id": "sp_flyer", "name": "Voltigeur", "description": "Rapide, frappe les ennemis les plus éloignés (ceux qui menacent vos fragiles).", "unlock": {"cost": {"rare": 4}}, "baseStats": {"hp": 60, "atk": 13, "def": 2, "spd": 135, "acc": 100, "crit": 10, "regen": 0.3}, "attack": {"range": 190, "cooldown": 1.2, "power": 1.0}, "skills": ["sk_dive_strike"], "ai": {"targeting": "farthest"}, "incubation": {"cost": {"biomass": 30, "dna": 25}, "duration": 40}, "visual": {"size": {"width": 34, "height": 34}, "placeholder": {"shape": "triangle", "color": "#ffe14d"}, "stages": {"larva": {"scale": 0.7, "layers": {"body": {"sprite": null}}}, "young": {"scale": 0.9, "layers": {"body": {"sprite": null}}}, "mature": {"scale": 1.1, "layers": {"body": {"sprite": null}}}, "alpha": {"scale": 1.35, "layers": {"body": {"sprite": null}}}}}},
+    {"id": "sp_devourer", "name": "Dévoreur", "description": "Gros dégâts : chaque élimination le rend plus fort et le soigne.", "unlock": {"cost": {"rare": 5}}, "baseStats": {"hp": 120, "atk": 16, "def": 4, "spd": 90, "acc": 90, "crit": 6, "regen": 0.4}, "attack": {"range": 24, "cooldown": 1.1, "power": 1.1}, "skills": ["sk_frenzy_bite"], "ai": {"targeting": "lowestHp"}, "passives": {"onKill": {"atkPct": 0.1, "max": 6, "heal": 0.12}}, "incubation": {"cost": {"biomass": 45, "dna": 35}, "duration": 55}, "visual": {"size": {"width": 40, "height": 40}, "placeholder": {"shape": "spikes", "color": "#ff3860"}, "stages": {"larva": {"scale": 0.7, "layers": {"body": {"sprite": null}}}, "young": {"scale": 0.9, "layers": {"body": {"sprite": null}}}, "mature": {"scale": 1.1, "layers": {"body": {"sprite": null}}}, "alpha": {"scale": 1.35, "layers": {"body": {"sprite": null}}}}}},
+    {"id": "sp_weaver", "name": "Tisseur", "description": "Soutien : protège l'escouade avec des liens biologiques (boucliers).", "unlock": {"cost": {"rare": 5}}, "baseStats": {"hp": 85, "atk": 8, "def": 5, "spd": 95, "acc": 95, "crit": 3, "regen": 0.6}, "attack": {"range": 120, "cooldown": 1.4, "power": 1.0}, "skills": ["sk_bio_link"], "ai": {"targeting": "lowestHp"}, "incubation": {"cost": {"biomass": 40, "dna": 30}, "duration": 50}, "visual": {"size": {"width": 38, "height": 38}, "placeholder": {"shape": "web", "color": "#7dffb3"}, "stages": {"larva": {"scale": 0.7, "layers": {"body": {"sprite": null}}}, "young": {"scale": 0.9, "layers": {"body": {"sprite": null}}}, "mature": {"scale": 1.1, "layers": {"body": {"sprite": null}}}, "alpha": {"scale": 1.35, "layers": {"body": {"sprite": null}}}}}},
+    {"id": "sp_mycelid", "name": "Mycélien", "description": "Contrôle : ses spores affaiblissent les ennemis les plus dangereux.", "unlock": {"cost": {"rare": 4}}, "baseStats": {"hp": 80, "atk": 9, "def": 3, "spd": 80, "acc": 100, "crit": 3, "regen": 0.5}, "attack": {"range": 150, "cooldown": 1.5, "power": 1.0}, "skills": ["sk_spore_burst"], "ai": {"targeting": "highestAtk"}, "incubation": {"cost": {"biomass": 35, "dna": 30}, "duration": 45}, "visual": {"size": {"width": 36, "height": 36}, "placeholder": {"shape": "cluster", "color": "#c792ea"}, "stages": {"larva": {"scale": 0.7, "layers": {"body": {"sprite": null}}}, "young": {"scale": 0.9, "layers": {"body": {"sprite": null}}}, "mature": {"scale": 1.1, "layers": {"body": {"sprite": null}}}, "alpha": {"scale": 1.35, "layers": {"body": {"sprite": null}}}}}},
+    {"id": "sp_mirror", "name": "Miroitier", "description": "Tank qui renvoie une partie des dégâts qu'il subit.", "unlock": {"cost": {"rare": 6}}, "baseStats": {"hp": 150, "atk": 8, "def": 10, "spd": 75, "acc": 85, "crit": 2, "regen": 0.8}, "attack": {"range": 24, "cooldown": 1.5, "power": 1.0}, "skills": ["sk_mirror_wall"], "ai": {"targeting": "nearest"}, "passives": {"reflect": 0.2}, "incubation": {"cost": {"biomass": 50, "dna": 40}, "duration": 60}, "visual": {"size": {"width": 46, "height": 46}, "placeholder": {"shape": "hex", "color": "#e0f7ff"}, "stages": {"larva": {"scale": 0.7, "layers": {"body": {"sprite": null}}}, "young": {"scale": 0.9, "layers": {"body": {"sprite": null}}}, "mature": {"scale": 1.1, "layers": {"body": {"sprite": null}}}, "alpha": {"scale": 1.35, "layers": {"body": {"sprite": null}}}}}}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "_readme": "Manifeste des ressources graphiques/audio. Voir ASSET_GUIDE.md. Les ids absents d'ici (ou dont le fichier est introuvable) sont remplacés automatiquement par des placeholders.",
+  "basePath": "assets/",
+  "sprites": {},
+  "audio": {},
+  "_examples": {
+    "sprites": {
+      "cr_slime_larva": {
+        "file": "creatures/slime_larva.png",
+        "frameWidth": 64, "frameHeight": 64,
+        "anchor": { "x": 0.5, "y": 0.5 }, "offset": { "x": 0, "y": 0 }, "scale": 1,
+        "animations": {
+          "idle":   { "row": 0, "frames": 4, "fps": 6,  "loop": true },
+          "move":   { "row": 1, "frames": 4, "fps": 10, "loop": true },
+          "attack": { "row": 2, "frames": 4, "fps": 14, "loop": false },
+          "hit":    { "row": 3, "frames": 2, "fps": 10, "loop": false }
+        }
+      },
+      "icon_dna": { "file": "ui/icon_dna.png" },
+      "bg_hive": { "file": "backgrounds/hive.png" }
+    },
+    "audio": {
+      "sfx_hit": { "file": "audio/hit.ogg", "volume": 0.5 }
+    }
+  }
+}

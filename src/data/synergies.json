@@ -1,0 +1,17 @@
+[
+  { "id": "syn_carapace", "name": "Carapace aiguisée", "description": "Plaques de chitine + lames : meilleure offensive blindée.",
+    "requires": { "genes": ["gene_chitin_plates", "gene_blade_arms"] },
+    "stats": { "atk": { "mul": 0.1 }, "def": { "add": 5 } } },
+
+  { "id": "syn_predator", "name": "Super-prédateur", "description": "3 gènes à tag « predator » installés.",
+    "requires": { "tags": { "predator": 3 } },
+    "stats": { "crit": { "add": 5 }, "atk": { "mul": 0.1 } } },
+
+  { "id": "syn_regen", "name": "Métabolisme vivace", "description": "2 gènes à tag « regen » installés.",
+    "requires": { "tags": { "regen": 2 } },
+    "stats": { "regen": { "add": 1.5 }, "hp": { "mul": 0.1 } } },
+
+  { "id": "syn_biosynthesis", "name": "Biosynthèse", "description": "3 gènes à tag « bio » installés.",
+    "requires": { "tags": { "bio": 3 } },
+    "stats": { "hp": { "mul": 0.1 }, "spd": { "add": 3 } } }
+]

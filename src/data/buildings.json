@@ -1,0 +1,21 @@
+{
+  "_comment": "Valeur(niveau L>=1) = (base + add*(L-1)) * mult^(L-1). Coût pour passer de L à L+1 = baseCost * costGrowth^L (arrondi). type: production | incubator | research.",
+  "buildings": [
+    { "id": "gene_extractor", "name": "Extracteur génétique", "icon": "🧪", "description": "Produit automatiquement de l'ADN brut.",
+      "maxLevel": 20, "baseCost": { "credits": 60 }, "costGrowth": 1.6,
+      "effect": { "type": "production", "produces": { "dna": { "base": 1.0, "add": 0.5, "mult": 1.08 } }, "consumes": {} } },
+    { "id": "biomass_center", "name": "Centre de biomasse", "icon": "🌿", "description": "Transforme un peu d'ADN en biomasse en continu.",
+      "maxLevel": 20, "baseCost": { "credits": 90 }, "costGrowth": 1.6,
+      "effect": { "type": "production", "produces": { "biomass": { "base": 0.5, "add": 0.3, "mult": 1.08 } }, "consumes": { "dna": { "base": 0.2, "add": 0.05, "mult": 1.0 } } } },
+    { "id": "incubator", "name": "Incubateur", "icon": "🥚", "description": "Crée de nouvelles créatures. Plus de niveaux = plus d'emplacements et d'incubation plus rapide.",
+      "maxLevel": 10, "baseCost": { "credits": 120 }, "costGrowth": 1.8,
+      "effect": { "type": "incubator", "slots": { "base": 1, "add": 0.5, "mult": 1 }, "speed": { "base": 1, "add": 0.15, "mult": 1 } } },
+    { "id": "research_center", "name": "Centre de recherche", "icon": "🔬", "description": "Permet de lancer des recherches (arbre d'améliorations). Accélère la recherche.",
+      "maxLevel": 10, "baseCost": { "credits": 150 }, "costGrowth": 1.8,
+      "effect": { "type": "research", "speed": { "base": 1, "add": 0.2, "mult": 1 } } },
+
+    {"id": "gene_sequencer", "name": "Séquenceur ADN", "icon": "🧫", "description": "Fusionneur génétique : combine deux gènes compatibles en un gène hybride. Chaque niveau augmente les chances de réussite.", "maxLevel": 10, "baseCost": {"credits": 220, "dna": 100}, "costGrowth": 1.7, "effect": {"type": "sequencer", "successBonus": {"base": 0, "add": 0.03, "mult": 1}, "unlocks": {"hybrid_tier1": 4, "hybrid_tier2": 7}, "milestones": [{"level": 1, "text": "Fusion hybride (recettes de base)"}, {"level": 4, "text": "Recettes avancées"}, {"level": 7, "text": "Fusions rares"}]}},
+    {"id": "mutation_chamber", "name": "Chambre de mutation", "icon": "☣️", "description": "Soumet une créature à des mutations aléatoires. Les niveaux augmentent le nombre de mutations par créature et les chances de mutation rare.", "maxLevel": 10, "baseCost": {"credits": 240, "biomass": 120}, "costGrowth": 1.7, "effect": {"type": "mutation", "slots": {"base": 1, "add": 0.5, "mult": 1}, "rareBonus": {"base": 0, "add": 0.01, "mult": 1}, "unlocks": {"mutation_tier1": 3, "mutation_tier2": 6}, "milestones": [{"level": 1, "text": "Mutations simples + mutations rares de base"}, {"level": 3, "text": "Mutations rares : duplicatrice, symbiotique"}, {"level": 6, "text": "Mutation rare : spectrale"}]}},
+    {"id": "cloning_chamber", "name": "Chambre de clonage", "icon": "🫧", "description": "Reproduit une créature que vous possédez. Les niveaux réduisent le coût et débloquent la conservation des gènes puis le clonage évolutif.", "maxLevel": 10, "baseCost": {"credits": 260, "biomass": 150}, "costGrowth": 1.7, "effect": {"type": "cloning", "costMult": {"base": 1, "add": -0.04, "mult": 1}, "unlocks": {"clone_genes": 4, "clone_evolved": 7}, "milestones": [{"level": 1, "text": "Clonage (larve, sans gènes)"}, {"level": 4, "text": "Conservation des gènes"}, {"level": 7, "text": "Clonage d'organismes évolués"}]}}
+  ]
+}
