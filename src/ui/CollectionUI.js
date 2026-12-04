@@ -2,7 +2,7 @@ import { esc, fmt, fmtTime, costHtml, portrait, resultToast, modal } from './UIK
 
 /** Section Collection : espèces (déblocage, incubateur / œufs) et créatures possédées (renommer, nourrir, évoluer). */
 export class CollectionUI {
-  constructor(game, ui) { this.id = 'collection'; this.game = game; this.ui = ui; this.live = true; }
+  constructor(game, ui) { this.id = 'collection'; this.game = game; this.ui = ui; this.live = true; this.sub = 'creatures'; this.sel = new Set(); }
 
   busy() { return !!this.feed; }
 
@@ -20,6 +20,16 @@ export class CollectionUI {
     root.addEventListener('click', (e) => {
       const t = e.target.closest('[data-act]'); if (!t) return;
       const g = this.game, d = t.dataset;
+      if (d.act === 'sub') { this.sub = d.v; this.sel.clear(); }
+      if (d.act === 'pickrec') { this.sel.has(d.id) ? this.sel.delete(d.id) : this.sel.add(d.id); }
+      if (d.act === 'recycle' || d.act === 'recycleSel') {
+        const ids = d.act === 'recycle' ? [d.id] : [...this.sel];
+        if (!ids.length) { resultToast({ ok: false, reason: 'Aucune créature sélectionnée' }); return; }
+        const gain = {}; for (const u of ids) { const c = g.state.getCreature(u); if (c) for (const [k, v] of Object.entries(g.evolution.recycleValue(c))) gain[k] = (gain[k] || 0) + v; }
+        const txt = Object.entries(gain).map(([k, v]) => `${v} ${g.resources.getDef(k)?.name || k}`).join(', ');
+        if (!confirm(`Recycler ${ids.length} créature(s) ? Vous récupérez : ${txt}. Action définitive (les gènes équipés sont conservés).`)) return;
+        const r = g.evolution.recycle(ids); resultToast(r, r.ok ? `${r.count} créature(s) recyclée(s)` : ''); this.sel.clear();
+      }
       if (d.act === 'unlock') resultToast(g.incubator.unlockSpecies(d.id), 'Espèce débloquée');
       if (d.act === 'incubate') resultToast(g.incubator.start(d.id), 'Incubation lancée');
       if (d.act === 'feed') { if (e.detail === 0) resultToast(g.evolution.feed(d.id), 'Créature nourrie'); else return; }
@@ -83,9 +93,12 @@ export class CollectionUI {
         <div class="bar"><i data-k="bar" style="width:${Math.min(100, c.xp / c.xpNeeded(cfg) * 100)}%"></i></div><small data-k="xp">XP ${fmt(c.xp)}/${fmt(c.xpNeeded(cfg))} · PV ${c.stats.hp} · ATQ ${c.stats.atk} · DÉF ${c.stats.def}</small>
         <div class="row"><button class="btn sm" data-act="feed" data-id="${c.uid}">Nourrir ${costHtml(g, { biomass: cfg.feed.biomassCost })}</button>
         ${ev.req ? `<button class="btn sm primary" data-act="evolve" data-id="${c.uid}" ${ev.ok ? '' : 'disabled'} title="${ev.reason || ''}">Évoluer → ${ev.next.name} ${costHtml(g, ev.req.cost)}${cap || ev.ok ? '' : ' (niv ' + ev.req.minLevel + ')'}</button>` : '<span class="tag">Stade max</span>'}
-        <button class="btn sm" data-act="genes" data-id="${c.uid}">Gènes</button><button class="btn sm" data-act="rename" data-id="${c.uid}">Renommer</button></div></div></div>`;
+        <button class="btn sm" data-act="genes" data-id="${c.uid}">Gènes</button><button class="btn sm danger" data-act="recycle" data-id="${c.uid}" title="Recycler cette créature">♻ Recycler</button>
+        <label class="chk"><input type="checkbox" data-act="pickrec" data-id="${c.uid}" ${this.sel.has(c.uid) ? 'checked' : ''}> sél.</label><button class="btn sm" data-act="rename" data-id="${c.uid}">Renommer</button></div></div></div>`;
     }).join('');
-    this.root.innerHTML = `<h1>Collection</h1><section class="panel"><h3>Incubateur (${g.state.incubations.length}/${inc.slots()})</h3>${eggs || '<p class="dim">Aucun œuf en cours.</p>'}</section>
-      <h2>Espèces</h2><div class="grid">${species}</div><h2>Créatures (${g.state.creatures.length})</h2><div class="grid">${crs}</div>`;
+    const tabs = `<div class="row subtabs"><button class="btn ${this.sub === 'creatures' ? 'primary' : ''}" data-act="sub" data-v="creatures">🧬 Nos créatures (${g.state.creatures.length})</button><button class="btn ${this.sub === 'species' ? 'primary' : ''}" data-act="sub" data-v="species">📖 Espèces</button></div>`;
+    const incub = `<section class="panel"><h3>Incubateur (${g.state.incubations.length}/${inc.slots()})</h3>${eggs || '<p class="dim">Aucun œuf en cours.</p>'}</section>`;
+    const bulk = `<div class="row"><button class="btn sm" data-act="recycleSel" ${this.sel.size ? '' : 'disabled'}>♻ Recycler la sélection (${this.sel.size})</button></div>`;
+    this.root.innerHTML = `<h1>Collection</h1>${tabs}${this.sub === 'species' ? `${incub}<div class="grid">${species}</div>` : `${bulk}<div class="grid">${crs}</div>`}`;
   }
 }

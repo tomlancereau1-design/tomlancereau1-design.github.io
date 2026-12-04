@@ -17,6 +17,9 @@ export class GeneticsUI {
         case 'remove': resultToast(g.genetics.remove(this.sel, d.slot), 'Gène retiré'); break;
         case 'upgrade': resultToast(g.genetics.upgrade(d.uid), 'Gène amélioré'); break;
         case 'fusion': this.ui.nav.go('fusion'); return;
+        case 'auto': { const r = g.genetics.autoEquip(this.sel); resultToast(r, r.ok ? `${r.changed} gène(s) équipé(s)${r.skipped ? ' · ' + r.skipped + ' non installé(s) (ressources)' : ''}` : ''); break; }
+        case 'craftall': { const r = g.genetics.craftAll(); resultToast(r, r.ok ? `${r.total} gène(s) fabriqué(s)` : ''); break; }
+        case 'evolve': resultToast(g.evolution.evolve(this.sel), 'Évolution !'); break;
         case 'craft': resultToast(g.genetics.craftGene(d.id), 'Gène fabriqué'); break;
       }
       this.ui.nav.refresh();
@@ -60,11 +63,11 @@ export class GeneticsUI {
       if (def.obtain || (!n && !g.genetics.isUnlocked(def))) return '';
       return `<div class="frag"><span>${esc(def.name)}<br><small class="dim">Où : ${esc(this.sources(def))}</small></span><span class="bar"><i style="width:${Math.min(100, n / need * 100)}%"></i></span><small>${n}/${need}</small><button class="btn sm" data-act="craft" data-id="${def.id}" ${n >= need && g.genetics.isUnlocked(def) ? '' : 'disabled'}>Fabriquer</button></div>`;
     }).join('') || '<p class="empty">Aucun fragment. Les ennemis en lâchent.</p>';
-    const spec = g.data.species[c.speciesId];
+    const spec = g.data.species[c.speciesId], ev = g.evolution.canEvolve(c);
     this.root.innerHTML = `<h1>Génétique</h1><div class="split genetics">
       <aside class="panel list">${list}</aside>
       <section class="panel"><div class="hero">${portrait('creature', c.uid, { size: 160 })}<div><h2>${esc(c.name)}</h2><small>${esc(spec.name)} · ${cfg.stages[c.stageIndex(cfg)].name} · Niv ${c.level}</small>${statsTable(g, c)}</div></div>
-        <div class="synergies">${syn}</div><div class="slots">${slots}</div></section>
-      <section class="panel"><h3>Inventaire — ${cfg.geneSlots.find((s) => s.id === this.slot).name}</h3>${candidates}<h3>Fragments de gènes</h3><p class="hint">Gagnés sur les ennemis des donjons. Une fois assez de fragments, <b>Fabriquer</b> crée le gène.</p>${frags}<button class="btn" data-act="fusion">🔀 Fusion : combiner 3 gènes pour monter leur niveau</button></section></div>`;
+        <div class="row"><button class="btn primary" data-act="auto">✨ Équiper automatiquement</button>${ev.req ? `<button class="btn" data-act="evolve" ${ev.ok ? '' : 'disabled'} title="${ev.reason || ''}">Évoluer → ${ev.next.name}</button>` : ''}</div><div class="synergies">${syn}</div><div class="slots">${slots}</div></section>
+      <section class="panel"><h3>Inventaire — ${cfg.geneSlots.find((s) => s.id === this.slot).name}</h3>${candidates}<h3>Fragments de gènes</h3><button class="btn primary" data-act="craftall">🧪 Tout fabriquer</button><p class="hint">Gagnés sur les ennemis des donjons. Une fois assez de fragments, <b>Fabriquer</b> crée le gène.</p>${frags}<button class="btn" data-act="fusion">🔀 Fusion : combiner 3 gènes pour monter leur niveau</button></section></div>`;
   }
 }

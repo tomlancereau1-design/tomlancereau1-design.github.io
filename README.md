@@ -86,3 +86,7 @@ Icônes d'app : `icons/` (remplaçables par les vôtres) ; `manifest.webmanifest
 - **Fusion de gènes** : les stats affichées tiennent compte du niveau (avant → après dans l'aperçu de fusion).
 - **Équilibrage** : moins de fragments/gènes/biomasse (butin ×0,4 pour les fragments, 8 fragments par gène, biomasse ÷2, nourrissage 15 biomasse), donjons plus durs (`difficultyScale` de 1 à 10,5 + montée de +50 % au fil des salles, `config.dungeon.roomRamp`). Simulation : `node tools/balance-sim.mjs 3` (variable `GENE_LEVEL`).
 - **Mobile** : caméra de combat qui zoome et suit l'action ; laboratoire de recherche en branches repliables avec filtres.
+
+## Mise à jour — confort de gestion
+- **Génétique** : bouton « ✨ Équiper automatiquement » (essaie chaque gène libre compatible, garde le plus puissant, à égalité le plus récent ; ne prend jamais un gène équipé ailleurs) et bouton « Évoluer » dans la fiche. Bouton « 🧪 Tout fabriquer » pour les fragments.
+- **Collection** : deux sous-onglets « Nos créatures » (nourrir, évoluer, gènes, recycler) et « Espèces » (incubateur, déblocage). Recyclage unitaire ou par sélection (valeurs réglables dans `config.json` > `recycle`) ; au moins une créature est toujours conservée.

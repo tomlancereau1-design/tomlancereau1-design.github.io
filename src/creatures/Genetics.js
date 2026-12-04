@@ -122,6 +122,49 @@ export class GeneticsManager {
     return { ok: true, gene: this.addGene(geneId) };
   }
 
+  /** Puissance indicative d'une créature (sert à comparer deux gènes). */
+  power(c) { const t = c.stats; return t.hp * 0.2 + t.atk * 2 + t.def * 1.5 + (t.spd || 0) * 0.5 + (c.skills?.length || 0) * 8 + (c.synergies?.length || 0) * 15; }
+
+  /**
+   * Équipe automatiquement les gènes les plus adaptés (essai de chaque candidat libre, on garde le plus puissant ;
+   * à égalité ou sans effet mesurable : le plus récent). Ne vole jamais un gène d'une autre créature.
+   */
+  autoEquip(creatureUid) {
+    const g = this.game, c = g.state.getCreature(creatureUid);
+    if (!c) return { ok: false, reason: 'Introuvable' };
+    let changed = 0, skipped = 0;
+    for (const slot of this.slotIds()) {
+      const cur = c.genes[slot] || null;
+      const cands = g.state.geneInventory.map((inst, order) => ({ inst, order, def: this.def(inst.id) }))
+        .filter((x) => x.def && x.def.slot === slot && x.inst.uid !== cur && this.checkCompat(c, x.def).ok && !this.equippedBy(x.inst.uid));
+      if (!cands.length) continue;
+      c.recalculate(g); const base = cur ? this.power(c) : -1;
+      for (const x of cands) { c.genes[slot] = x.inst.uid; c.recalculate(g); x.score = this.power(c); }
+      c.genes[slot] = cur; c.recalculate(g);
+      cands.sort((a, b) => b.score - a.score || b.order - a.order);
+      let done = false;
+      for (const x of cands) {
+        if (cur && x.score <= base) break;
+        if (this.install(c.uid, x.inst.uid).ok) { changed++; done = true; break; }
+      }
+      if (!done && (!cur || cands.some((x) => x.score > base))) skipped++;
+    }
+    c.recalculate(g);
+    if (!changed) return { ok: false, reason: skipped ? 'Ressources insuffisantes pour installer' : 'Aucun gène libre mieux adapté' };
+    return { ok: true, changed, skipped };
+  }
+
+  /** Fabrique tous les gènes possibles avec les fragments disponibles. */
+  craftAll() {
+    const made = {}; let total = 0;
+    for (const def of Object.values(this.game.data.genes)) {
+      while (this.craftGene(def.id).ok) { made[def.id] = (made[def.id] || 0) + 1; total++; }
+    }
+    if (!total) return { ok: false, reason: 'Pas assez de fragments' };
+    this.game.bus.emit('genetics:changed', {});
+    return { ok: true, total, made };
+  }
+
   // ---------- Calcul des modificateurs ----------
   /**
    * Agrège les effets de tous les gènes installés + synergies actives.

@@ -463,5 +463,13 @@
       "gridColor": "#13233a",
       "tileSize": 40
     }
+  },
+  "recycle": {
+    "biomassPct": 0.4,
+    "dnaPerLevel": 2,
+    "dnaPerStage": 12,
+    "rarePerStage": {
+      "alpha": 1
+    }
   }
 }

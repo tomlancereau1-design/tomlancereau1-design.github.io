@@ -1,3 +1,4 @@
+import { xpToNext } from './Creature.js';
 /**
  * Évolution : Larve → Jeune → Mature → Alpha.
  * Conditions et coûts : config.json (stages[].evolution), surchargeables par espèce (species.evolution[stageId]).
@@ -48,5 +49,36 @@ export class EvolutionManager {
     const gained = c.addXp(this.game, f.xpGain * times);
     bus.emit('creature:changed', { creature: c });
     return { ok: true, levelsGained: gained };
+  }
+
+  /** Ressources récupérées en recyclant une créature (part de la biomasse investie + ADN selon niveau/stade). */
+  recycleValue(c) {
+    const cfg = this.game.data.config, r = cfg.recycle || {};
+    let xp = c.xp;
+    for (let l = 1; l < c.level; l++) xp += xpToNext(cfg, l);
+    const bio = Math.floor((xp / cfg.feed.xpGain) * cfg.feed.biomassCost * (r.biomassPct ?? 0.4));
+    const si = c.stageIndex(cfg);
+    const out = { dna: Math.floor((c.level * (r.dnaPerLevel ?? 2)) + si * (r.dnaPerStage ?? 12)) + 5 };
+    if (bio > 0) out.biomass = bio;
+    const rare = r.rarePerStage?.[c.stage]; if (rare) out.rare = rare;
+    return out;
+  }
+
+  /** Recycle des créatures (gènes équipés rendus à l'inventaire). Garde toujours au moins une créature. */
+  recycle(uids) {
+    const g = this.game, { state, resources, bus } = g;
+    const list = [...new Set(uids)].map((u) => state.getCreature(u)).filter(Boolean);
+    if (!list.length) return { ok: false, reason: 'Aucune créature' };
+    if (state.creatures.length - list.length < 1) return { ok: false, reason: 'Gardez au moins une créature' };
+    if (g.dungeons?.active && list.some((c) => g.squad.has(c.uid))) return { ok: false, reason: 'Escouade en exploration' };
+    const total = {};
+    for (const c of list) {
+      for (const [k, v] of Object.entries(this.recycleValue(c))) total[k] = (total[k] || 0) + v;
+      g.squad.has(c.uid) && g.squad.remove(c.uid);
+      state.creatures.splice(state.creatures.indexOf(c), 1);
+    }
+    resources.addMany(total);
+    bus.emit('creature:changed', {}); bus.emit('genetics:changed', {}); bus.emit('resources:changed', {});
+    return { ok: true, count: list.length, gained: total };
   }
 }

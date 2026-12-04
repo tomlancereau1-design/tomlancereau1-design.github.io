@@ -444,5 +444,17 @@ await test('Boucle de jeu : tick, minuteries, auto-avance, autosauvegarde', () =
   g.dungeons.retreat(); ok(st.getItem('genesis.save'), 'sauvegarde écrite');
 });
 
+await test('Équipement auto, fabrication en lot, recyclage', () => {
+  const g = newGame(); const c = g.state.creatures[0]; g.resources.add('dna', 5000); g.resources.add('credits', 5000);
+  for (const s of g.genetics.slotIds()) c.genes[s] = null;
+  const r = g.genetics.autoEquip(c.uid); ok(r.ok && Object.values(c.genes).some(Boolean), 'gènes équipés');
+  const id = Object.values(g.data.genes).find((d) => !d.obtain && g.genetics.isUnlocked(d)).id;
+  g.state.geneFragments[id] = g.genetics.fragmentsNeeded(g.data.genes[id]) * 2;
+  const n0 = g.state.geneInventory.length; const cr = g.genetics.craftAll(); ok(cr.ok && g.state.geneInventory.length === n0 + 2, 'craftAll');
+  ok(!g.evolution.recycle([c.uid]).ok, 'garde au moins une créature');
+  const c2 = g.factory.create('sp_brute');
+  ok(c2, 'créature créée'); if (c2) { c2.level = 10; const b = g.resources.get('dna'); const rr = g.evolution.recycle([c2.uid]); ok(rr.ok && g.resources.get('dna') > b && !g.state.getCreature(c2.uid), 'recyclage'); }
+});
+
 console.log(`\n${passed} réussis, ${failed} échoués${failed ? ' : ' + failures.join(', ') : ''}\n`);
 process.exit(failed ? 1 : 0);
