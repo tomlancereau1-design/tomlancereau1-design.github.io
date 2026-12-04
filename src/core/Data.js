@@ -35,7 +35,8 @@ export function buildData(raw) {
     events: map(raw.dungeons.events),
     dungeons: map(raw.dungeons.dungeons),
     buildings: map(raw.buildings.buildings),
-    research: map(raw.research.research)
+    research: map(raw.research.research),
+    researchBranches: raw.research.branches || []
   };
   data.warnings = validateData(data);
   return data;

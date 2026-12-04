@@ -1,5 +1,5 @@
 import { passiveLines } from '../creatures/Passives.js';
-import { esc, fmt, costHtml, portrait, statsTable, statsText, resultToast } from './UIKit.js';
+import { esc, fmt, costHtml, portrait, statsTable, statsText, geneEffectHtml, geneScale, resultToast } from './UIKit.js';
 
 /** Section Génétique : 5 emplacements par créature, inventaire, installation / retrait / remplacement, niveaux, fragments, synergies. */
 export class GeneticsUI {
@@ -29,8 +29,7 @@ export class GeneticsUI {
     const compat = g.genetics.checkCompat(c, def);
     const can = compat.ok && !owner && g.resources.canAfford(def.installCost);
     const reason = !compat.ok ? compat.reason : owner ? `Sur ${esc(owner.name)}` : '';
-    return `<div class="gene ${def.rarity}"><div><b>${esc(def.name)}</b> <small>Niv ${inst.level}</small><br><small>${statsText(g, def.stats) || '—'}${def.ability ? ' · ✦ ' + esc(g.data.skills[def.ability]?.name) : ''}</small>
-      ${def.passives ? `<br><small>${passiveLines(def.passives, Object.fromEntries(Object.values(g.data.statuses).map((s) => [s.id, s.name]))).map(esc).join(' · ')}</small>` : ''}
+    return `<div class="gene ${def.rarity}"><div><b>${esc(def.name)}</b> <small>Niv ${inst.level} · effets ×${geneScale(g, inst.level).toFixed(2)}</small><br><small>${geneEffectHtml(g, def, inst.level)}</small>
       <br><small class="dim">${esc(def.description)}</small></div>
       <div class="gene-actions">${costHtml(g, def.installCost)}<button class="btn primary" data-act="install" data-uid="${inst.uid}" ${can ? '' : 'disabled'} title="${reason}">${c.genes[def.slot] ? 'Remplacer' : 'Installer'}</button>${reason ? `<small class="dim">${reason}</small>` : ''}</div></div>`;
   }
@@ -52,7 +51,7 @@ export class GeneticsUI {
       const inst = g.state.getGeneInstance(c.genes[s.id]), def = inst && g.data.genes[inst.id];
       return `<div class="slot ${this.slot === s.id ? 'active' : ''} ${def ? def.rarity : ''}" data-act="slot" data-slot="${s.id}">
         <small>${s.icon} ${s.name}</small><b>${def ? esc(def.name) + ' <small>Niv ' + inst.level + '</small>' : '<span class="dim">— vide —</span>'}</b>
-        ${def ? `<small>${statsText(g, def.stats)}</small><div class="row">${costHtml(g, g.genetics.upgradeCost(inst))}<button class="btn sm" data-act="upgrade" data-uid="${inst.uid}" ${inst.level >= g.genetics.maxLevel(def) || !g.resources.canAfford(g.genetics.upgradeCost(inst)) ? 'disabled' : ''}>Améliorer</button><button class="btn sm danger" data-act="remove" data-slot="${s.id}">Retirer</button></div>` : ''}</div>`;
+        ${def ? `<small>${geneEffectHtml(g, def, inst.level)}</small><div class="row">${costHtml(g, g.genetics.upgradeCost(inst))}<button class="btn sm" data-act="upgrade" data-uid="${inst.uid}" ${inst.level >= g.genetics.maxLevel(def) || !g.resources.canAfford(g.genetics.upgradeCost(inst)) ? 'disabled' : ''}>Améliorer</button><button class="btn sm danger" data-act="remove" data-slot="${s.id}">Retirer</button></div>` : ''}</div>`;
     }).join('');
     const candidates = g.state.geneInventory.filter((i) => g.data.genes[i.id].slot === this.slot).map((i) => this.geneLine(i, c)).join('') || '<p class="empty">Aucun gène pour cet emplacement. Fabriquez-en avec des fragments (ci-dessous) ou <button class="btn sm primary" data-act="fusion">🔀 fusionnez</button> vos gènes.</p>';
     const syn = c.synergies.map((id) => g.data.synergies.find((s) => s.id === id)).filter(Boolean).map((s) => `<span class="tag syn" title="${esc(s.description)}">⚡ ${esc(s.name)} : ${statsText(g, s.stats)}</span>`).join('') || '<span class="dim">Aucune synergie active</span>';

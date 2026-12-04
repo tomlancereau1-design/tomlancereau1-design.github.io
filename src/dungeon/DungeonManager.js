@@ -2,7 +2,7 @@ import { CombatManager } from '../combat/CombatManager.js';
 import { createCreatureUnit } from '../combat/Unit.js';
 import { createEnemyUnit } from '../combat/Enemy.js';
 import { DamageCalculator } from '../combat/DamageCalculator.js';
-import { generateRooms } from './RoomGenerator.js';
+import { generateRooms, roomScale } from './RoomGenerator.js';
 
 /**
  * Orchestration d'une exploration : lancer, enchaîner les salles, combats, événements,
@@ -239,9 +239,9 @@ export class DungeonManager {
       for (const [k, v] of Object.entries(ex.fragments)) bag.fragments[k] = (bag.fragments[k] || 0) + v * n;
       for (const [k, v] of Object.entries(ex.genes)) bag.genes.push({ id: k, p: v * n });
     };
-    for (const name of names) {
+    for (const [ri, name] of names.entries()) {
       const t = data.roomTemplates[name];
-      const scale = (dg.difficultyScale ?? 1) * (t.scale ?? 1);
+      const scale = roomScale(game, dg, t, ri, names.length);
       duration += this.game.data.config.offline.travelSecondsPerRoom;
       if (t.type === 'event') { cleared++; continue; }
       // composition moyenne de la salle

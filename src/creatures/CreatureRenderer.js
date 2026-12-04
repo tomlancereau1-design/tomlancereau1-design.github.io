@@ -1,3 +1,4 @@
+import { Perf } from '../core/Perf.js';
 /**
  * Rendu visuel modulaire des créatures par COUCHES superposées automatiquement :
  *   effects_back → body → structure → limbs → organs → senses → instinct → effects_front
@@ -124,7 +125,7 @@ function drawWire(ctx, shape, cx, cy, w, h, color, alpha, extra) {
   ctx.save();
   ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.fillStyle = color;
   ctx.lineWidth = Math.max(1, Math.min(2.2, w * 0.05)); ctx.lineJoin = 'round';
-  ctx.shadowColor = color; ctx.shadowBlur = 6;
+  if (!Perf.low) { ctx.shadowColor = color; ctx.shadowBlur = 6; }
   const line = (a, b, c, d) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); };
   const poly = (pts) => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.globalAlpha = alpha * 0.12; ctx.fill(); ctx.globalAlpha = alpha; ctx.stroke(); };
   const bw = extra.bodyW ?? w;
@@ -148,7 +149,7 @@ function drawExtra(ctx, shape, cx, cy, w, h, color, alpha, extra, wire) {
   ctx.save();
   ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.fillStyle = color;
   ctx.lineWidth = Math.max(1, Math.min(2.2, w * 0.05)); ctx.lineJoin = 'round';
-  if (wire) { ctx.shadowColor = color; ctx.shadowBlur = 6; }
+  if (wire && !Perf.low) { ctx.shadowColor = color; ctx.shadowBlur = 6; }
   const bw = extra.bodyW ?? w, r = w / 2;
   const path = (pts, close = true) => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); if (close) ctx.closePath(); };
   const fillStroke = () => { ctx.globalAlpha = alpha * (wire ? 0.12 : 0.85); ctx.fill(); ctx.globalAlpha = alpha; ctx.stroke(); };
@@ -245,11 +246,21 @@ export class CreatureRenderer {
     drawLayers(ctx, spec, canvas.width / 2, canvas.height / 2, { assets: this.assets, time: t, mul, fps: game.data.config.render.animFps });
   }
 
-  renderAll(root = document) { root.querySelectorAll('canvas[data-portrait]').forEach((c) => this.renderCanvas(c)); }
+  /** Ne dessine que les portraits réellement visibles (vue active, dans l'écran) : les onglets cachés ne coûtent rien. */
+  renderAll(root = document) {
+    const vh = window.innerHeight;
+    root.querySelectorAll('canvas[data-portrait]').forEach((c) => {
+      if (!c.isConnected || c.offsetParent === null) return;
+      const r = c.getBoundingClientRect();
+      if (r.bottom < -40 || r.top > vh + 40) return;
+      this.renderCanvas(c);
+    });
+  }
 
-  /** Anime les portraits (sprites animés, effets pulsants) ~8 fois par seconde. */
-  startLoop() {
+  /** Anime les portraits visibles (sprites animés, effets pulsants) ; cadence réduite en mode économe. */
+  startLoop(getRoot = () => document) {
     if (this.timer) return;
-    this.timer = setInterval(() => { if (!document.hidden) this.renderAll(); }, 125);
+    const loop = () => { this.timer = setTimeout(loop, Perf.portraitMs); if (!document.hidden) this.renderAll(getRoot()); };
+    loop();
   }
 }

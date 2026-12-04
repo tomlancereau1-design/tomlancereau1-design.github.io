@@ -1,3 +1,4 @@
+import { Perf } from '../core/Perf.js';
 import { CombatFx } from './CombatFx.js';
 import { resolveCreatureLayers, resolveEnemyLayers, drawLayers } from '../creatures/CreatureRenderer.js';
 
@@ -18,6 +19,7 @@ export class CombatScene extends Phaser.Scene {
     this.views = new Map();
     this.arenaObjs = [];
     this.texCounter = 0;
+    this.active = true; this.floats = 0;
     this.hud = this.add.graphics().setDepth(1000);
     this.auraGfx = this.add.graphics().setDepth(900);
     this.fx = new CombatFx(this);
@@ -75,6 +77,8 @@ export class CombatScene extends Phaser.Scene {
     this.drawArena(run ? this.g.dungeons.def(run.dungeonId) : null);
     for (const u of combat.units) this.createView(u);
     const b = combat.bus;
+    const raw = b.on.bind(b);
+    b.on = (ev, fn) => raw(ev, (e) => { if (this.active || ev === 'spawn') fn(e); });
     b.on('hit', (e) => { this.floatText(e.target, `${e.amount}`, e.dot ? '#9dff00' : e.crit ? '#ffd166' : '#ffffff', e.crit ? 20 : 14); this.fx.hit(e); });
     b.on('miss', ({ target, dodged }) => this.floatText(target, dodged ? 'Esquive' : 'Raté', '#8a94a6', 12));
     b.on('heal', (e) => { this.floatText(e.target, `+${e.amount}`, '#50fa7b', 14); this.fx.heal(e); });
@@ -107,8 +111,10 @@ export class CombatScene extends Phaser.Scene {
   speed() { return this.g.state.settings.combatSpeed; }
 
   floatText(unit, text, color, size = 14, dy = -24) {
+    if (!this.active || this.floats >= (Perf.low ? 14 : 30)) return;
+    this.floats++;
     const t = this.add.text(unit.x + (Math.random() - 0.5) * 14, unit.y + dy, text, { fontFamily: 'monospace', fontSize: size + 'px', color, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(2000);
-    this.tweens.add({ targets: t, y: t.y - 26, alpha: 0, duration: 800 / this.speed(), onComplete: () => t.destroy() });
+    this.tweens.add({ targets: t, y: t.y - 26, alpha: 0, duration: 800 / this.speed(), onComplete: () => { t.destroy(); this.floats--; } });
   }
 
   projectile(from, to) {
@@ -116,7 +122,30 @@ export class CombatScene extends Phaser.Scene {
   }
 
   // ---------- Boucle ----------
+  /** Caméra dynamique (petits écrans) : zoome et suit le groupe d'unités vivantes pour que le combat reste lisible. */
+  updateCamera(delta) {
+    const cam = this.cameras.main;
+    const small = Math.min(window.innerWidth, window.innerHeight) < 700 || window.innerWidth < 700;
+    const alive = this.combat ? this.combat.units.filter((u) => u.alive && !u.temp) : [];
+    let tz = 1, cx = this.W / 2, cy = this.H / 2;
+    if (small && alive.length) {
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (const u of alive) { x0 = Math.min(x0, u.x); x1 = Math.max(x1, u.x); y0 = Math.min(y0, u.y); y1 = Math.max(y1, u.y); }
+      const pad = 110, bw = x1 - x0 + pad * 2, bh = y1 - y0 + pad * 2;
+      tz = Math.max(1, Math.min(2.1, this.W / bw, this.H / bh));
+      cx = (x0 + x1) / 2; cy = (y0 + y1) / 2;
+    }
+    const k = 1 - Math.exp(-delta / 220);
+    const z = cam.zoom + (tz - cam.zoom) * k;
+    cam.setZoom(z);
+    const hw = this.W / (2 * z), hh = this.H / (2 * z);
+    cx = Math.max(hw, Math.min(this.W - hw, cx)); cy = Math.max(hh, Math.min(this.H - hh, cy));
+    const px = cam.midPoint.x, py = cam.midPoint.y;
+    cam.centerOn(px + (cx - px) * k, py + (cy - py) * k);
+  }
+
   update(time, delta) {
+    this.updateCamera(delta);
     this.g.dungeons.stepCombat(Math.min(delta, 100) / 1000);
     const t = time / 1000;
     this.hud.clear(); this.auraGfx.clear();
@@ -129,7 +158,7 @@ export class CombatScene extends Phaser.Scene {
       const tintOf = (id) => (u.hasStatus(id));
       v.img.setTint(u.hurtT > 0 ? 0xff7777 : tintOf('poison') ? 0xb6ffb0 : tintOf('burn') ? 0xffc27a : tintOf('slow') ? 0xaedcff : tintOf('stun') ? 0xfff2a8 : 0xffffff);
       if (!u.alive) v.img.setDepth(5); else v.img.setDepth(10 + u.y / 1000);
-      if (t - v.lastDraw > 0.08) {
+      if (t - v.lastDraw > Perf.unitRedrawS) {
         v.lastDraw = t;
         const ctx = v.tex.getContext();
         ctx.clearRect(0, 0, v.size, v.size);

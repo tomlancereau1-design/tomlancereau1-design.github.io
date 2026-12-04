@@ -21,9 +21,10 @@ export class Navigation {
       `<div class="res" data-res="${r.id}" title="${r.name}"><span class="ico">${r.icon}</span><div><b class="amt">0</b><small class="rate"></small></div><em>${r.name}</em></div>`).join('');
     // Ne jamais redessiner pendant qu'un bouton de souris/doigt est enfoncé (sinon le clic est perdu)
     this.pressed = false;
-    document.addEventListener('pointerdown', () => { this.pressed = true; }, true);
+    document.addEventListener('pointerdown', () => { this.pressed = true; this.pressedAt = Date.now(); }, true);
     const release = () => { setTimeout(() => { this.pressed = false; }, 0); };
-    document.addEventListener('pointerup', release, true); document.addEventListener('pointercancel', release, true);
+    for (const t of ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'mouseup', 'dragend', 'contextmenu']) document.addEventListener(t, release, true);
+    window.addEventListener('blur', release); document.addEventListener('visibilitychange', release);
     for (const v of Object.values(this.views)) { const r = document.getElementById('view-' + v.id); cacheHtml(r); v.mount(r); }
     const ev = ['resources:changed', 'buildings:changed', 'genetics:changed', 'creature:changed', 'squad:changed', 'research:changed', 'incubator:changed', 'dungeon:changed', 'state:loaded', 'species:unlocked'];
     ev.forEach((e) => g.bus.on(e, () => this.schedule()));
@@ -36,13 +37,15 @@ export class Navigation {
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + id));
     document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.section === id));
     this.refresh();
+    this.game.bus.emit('ui:view', { id });
   }
 
-  schedule() { if (this.pending) return; this.pending = setTimeout(() => { this.pending = null; if (this.pressed) return this.schedule(); this.refresh(); }, 150); }
+  schedule() { if (this.pending) return; this.pending = setTimeout(() => { this.pending = null; if (this.pressed && Date.now() - this.pressedAt < 700) return this.schedule(); this.refresh(); }, 150); }
 
   refresh() {
     this.updateHeader();
     const v = this.views[this.current];
+    if (v.busy?.()) return;   // ex. maintien « Nourrir » : ne pas remplacer le bouton tenu
     try { v.render(); } catch (err) { console.error(`[UI] ${v.id}`, err); }
     this.renderer?.renderAll(document.getElementById('view-' + this.current));
   }

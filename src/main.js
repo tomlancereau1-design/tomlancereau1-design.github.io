@@ -14,6 +14,7 @@ import { ResearchUI } from './ui/ResearchUI.js';
 import { SettingsUI } from './ui/SettingsUI.js';
 import { TutorialUI } from './ui/TutorialUI.js';
 import { setRenderStyle } from './creatures/CreatureRenderer.js';
+import { Perf } from './core/Perf.js';
 import { modal, esc, fmt, fmtTime, toast } from './ui/UIKit.js';
 
 /** Point d'entrée : charge les données, assemble le jeu, monte l'interface et la scène Phaser. */
@@ -50,18 +51,23 @@ async function boot() {
     const saveBtn = document.getElementById('btn-save');
     saveBtn.onclick = () => { const r = game.saves.save(); toast(r.ok ? '💾 Partie sauvegardée' : 'Échec de la sauvegarde : ' + r.error, r.ok ? 'ok' : 'err'); };
     game.bus.on('save:done', ({ savedAt }) => { saveBtn.title = 'Dernière sauvegarde : ' + new Date(savedAt).toLocaleTimeString(); });
+    Perf.init(game.state.settings.quality);
     const started = game.start();
+    Perf.init(game.state.settings.quality);
     if (started.warnings?.length) console.warn('[Sauvegarde]', started.warnings);
     if (started.status === 'recovered') toast('Sauvegarde corrompue : copie de secours restaurée', 'err');
     ui.nav.mount();
-    renderer.startLoop();
+    renderer.startLoop(() => document.getElementById('view-' + ui.nav.current) || document);
 
     if (window.Phaser) {
       const { CombatScene } = await import('./combat/CombatScene.js');
       const c = data.config.combat.arena;
-      const phaser = new Phaser.Game({ type: Phaser.CANVAS, parent: 'phaser-root', width: c.width, height: c.height, pixelArt: true, backgroundColor: '#0b1320', scale: { mode: Phaser.Scale.NONE }, scene: [] });
+      const phaser = new Phaser.Game({ type: Phaser.CANVAS, parent: 'phaser-root', width: c.width, height: c.height, pixelArt: true, backgroundColor: '#0b1320', scale: { mode: Phaser.Scale.NONE }, fps: { target: Perf.fps, limit: Perf.fps }, render: { antialias: false, roundPixels: true, powerPreference: 'low-power' }, scene: [] });
       phaser.scene.add('combat', CombatScene, true, { game, assets });
       window.GENESIS_PHASER = phaser;
+      // Le rendu Phaser n'est actif que si l'onglet Donjons est visible : la logique de combat continue sans lui (DungeonManager.update).
+      const sync = () => { const on = !document.hidden && ui.nav.current === 'dungeons'; const sc = phaser.scene.getScene('combat'); if (sc) sc.active = on; if (on) phaser.loop.wake(); else phaser.loop.sleep(); };
+      game.bus.on('ui:view', sync); document.addEventListener('visibilitychange', sync); sync();
     } else toast('Phaser introuvable (vendor/phaser.min.js) : combats animés indisponibles', 'err');
 
     if (!game.state.settings.tutorialDone) ui.tutorial.open();

@@ -4,12 +4,19 @@ import { esc, fmt, fmtTime, costHtml, portrait, resultToast, modal } from './UIK
 export class CollectionUI {
   constructor(game, ui) { this.id = 'collection'; this.game = game; this.ui = ui; this.live = true; }
 
+  busy() { return !!this.feed; }
+
   mount(root) {
     this.root = root;
-    root.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-act=feed]'); if (b && e.button === 0) { e.preventDefault(); this.startFeed(b.dataset.id); } });
+    root.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest('[data-act=feed]'); if (!b || e.button !== 0) return;
+      e.preventDefault();
+      try { b.setPointerCapture(e.pointerId); } catch { /* ignoré */ }   // garantit le pointerup sur le bouton (tactile)
+      this.startFeed(b.dataset.id);
+    });
     root.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-act=feed]')) e.preventDefault(); });
-    for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => this.stopFeed());
-    window.addEventListener('blur', () => this.stopFeed());
+    for (const ev of ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'mouseup', 'lostpointercapture']) document.addEventListener(ev, () => this.stopFeed(), true);
+    window.addEventListener('blur', () => this.stopFeed()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.stopFeed(); });
     root.addEventListener('click', (e) => {
       const t = e.target.closest('[data-act]'); if (!t) return;
       const g = this.game, d = t.dataset;
@@ -31,14 +38,26 @@ export class CollectionUI {
     const g = this.game; this.stopFeed(true);
     const sum = { n: 0, levels: 0, reason: '' };
     const once = (times) => { const r = g.evolution.feed(uid, times); if (r.ok) { sum.n += times; sum.levels += r.levelsGained || 0; } else if (times > 1 && r.reason === 'Biomasse insuffisante') return once(1); else sum.reason = r.reason; return r.ok; };
-    let ticks = 0, lastRefresh = 0;
+    let ticks = 0, lastRefresh = 0; const started = Date.now();
     const step = () => {
       const times = Math.min(5, 1 + Math.floor(ticks / 6)); ticks++;
       if (!once(times)) return this.stopFeed();
-      const now = Date.now(); if (now - lastRefresh > 250) { lastRefresh = now; this.ui.nav.refresh(); }
+      const now = Date.now(); if (now - lastRefresh > 200) { lastRefresh = now; this.liveCard(uid); }
+      if (now - started > 20000) this.stopFeed();
     };
     step();
     this.feed = { timer: setInterval(step, 110), sum };
+  }
+
+  /** Met à jour la carte d'une créature sans la redessiner (le bouton enfoncé doit rester le même élément DOM). */
+  liveCard(uid) {
+    const g = this.game, c = g.state.getCreature(uid), cfg = g.config, el = this.root.querySelector(`[data-live="${uid}"]`);
+    if (!c || !el) return;
+    const st = c.stageDef(cfg), q = (k) => el.querySelector(`[data-k=${k}]`);
+    q('lvl').textContent = `${g.data.species[c.speciesId].name} · ${st.name} · Niv ${c.level}/${st.maxLevel}`;
+    q('bar').style.width = `${Math.min(100, c.xp / c.xpNeeded(cfg) * 100)}%`;
+    q('xp').textContent = `XP ${fmt(c.xp)}/${fmt(c.xpNeeded(cfg))} · PV ${c.stats.hp} · ATQ ${c.stats.atk} · DÉF ${c.stats.def}`;
+    this.ui.nav.updateHeader();
   }
 
   stopFeed(silent) {
@@ -59,9 +78,9 @@ export class CollectionUI {
     }).join('');
     const crs = g.state.creatures.map((c) => {
       const ev = g.evolution.canEvolve(c), st = c.stageDef(cfg), cap = c.level >= c.maxLevel(cfg);
-      return `<div class="card creature">${portrait('creature', c.uid, { size: 96 })}<div><h3>${esc(c.name)} ${g.squad.has(c.uid) ? '<span class="tag">Escouade</span>' : ''}</h3>
-        <small>${esc(g.data.species[c.speciesId].name)} · ${st.name} · Niv ${c.level}/${st.maxLevel}</small>
-        <div class="bar"><i style="width:${Math.min(100, c.xp / c.xpNeeded(cfg) * 100)}%"></i></div><small>XP ${fmt(c.xp)}/${fmt(c.xpNeeded(cfg))} · PV ${c.stats.hp} · ATQ ${c.stats.atk} · DÉF ${c.stats.def}</small>
+      return `<div class="card creature" data-live="${c.uid}">${portrait('creature', c.uid, { size: 96 })}<div><h3>${esc(c.name)} ${g.squad.has(c.uid) ? '<span class="tag">Escouade</span>' : ''}</h3>
+        <small data-k="lvl">${esc(g.data.species[c.speciesId].name)} · ${st.name} · Niv ${c.level}/${st.maxLevel}</small>
+        <div class="bar"><i data-k="bar" style="width:${Math.min(100, c.xp / c.xpNeeded(cfg) * 100)}%"></i></div><small data-k="xp">XP ${fmt(c.xp)}/${fmt(c.xpNeeded(cfg))} · PV ${c.stats.hp} · ATQ ${c.stats.atk} · DÉF ${c.stats.def}</small>
         <div class="row"><button class="btn sm" data-act="feed" data-id="${c.uid}">Nourrir ${costHtml(g, { biomass: cfg.feed.biomassCost })}</button>
         ${ev.req ? `<button class="btn sm primary" data-act="evolve" data-id="${c.uid}" ${ev.ok ? '' : 'disabled'} title="${ev.reason || ''}">Évoluer → ${ev.next.name} ${costHtml(g, ev.req.cost)}${cap || ev.ok ? '' : ' (niv ' + ev.req.minLevel + ')'}</button>` : '<span class="tag">Stade max</span>'}
         <button class="btn sm" data-act="genes" data-id="${c.uid}">Gènes</button><button class="btn sm" data-act="rename" data-id="${c.uid}">Renommer</button></div></div></div>`;

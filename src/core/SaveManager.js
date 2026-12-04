@@ -189,7 +189,7 @@ export class SaveManager {
       combatSpeed: cfg.combat.speeds.includes(st.combatSpeed) ? st.combatSpeed : 1,
       autoAdvance: st.autoAdvance !== false, autoExplore: !!st.autoExplore,
       autoExploreDungeon: data.dungeons[st.autoExploreDungeon] ? st.autoExploreDungeon : null,
-      renderStyle: st.renderStyle === 'solid' ? 'solid' : 'wire', effects: st.effects !== false, tutorialDone: !!st.tutorialDone
+      renderStyle: st.renderStyle === 'solid' ? 'solid' : 'wire', effects: st.effects !== false, quality: ['auto', 'high', 'low'].includes(st.quality) ? st.quality : 'auto', tutorialDone: !!st.tutorialDone
     };
     out.stats = { kills: 0, runsStarted: 0, runsCompleted: 0, runsFailed: 0, playSeconds: 0 };
     for (const k of Object.keys(out.stats)) out.stats[k] = int(raw.stats?.[k], 0, 0);

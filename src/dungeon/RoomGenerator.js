@@ -11,6 +11,13 @@ function pickWeighted(pool, rng) {
   return pool[pool.length - 1].id;
 }
 
+/** Échelle de puissance d'une salle : donjon × modèle × montée progressive (config.dungeon.roomRamp par salle). */
+export function roomScale(game, dg, t, index, total) {
+  const ramp = game.data.config.dungeon?.roomRamp ?? 0;
+  const prog = total > 1 ? index / (total - 1) : 0;
+  return (dg.difficultyScale ?? 1) * (t.scale ?? 1) * (1 + ramp * prog);
+}
+
 export function generateRooms(game, dungeonId, rng = Math.random) {
   const { data } = game;
   const dg = data.dungeons[dungeonId];
@@ -18,7 +25,7 @@ export function generateRooms(game, dungeonId, rng = Math.random) {
   return names.map((name, index) => {
     const t = data.roomTemplates[name];
     const room = { index, template: name, label: t.label || name, type: t.type, isBoss: false, enemies: [], eventId: null };
-    const scale = (dg.difficultyScale ?? 1) * (t.scale ?? 1);
+    const scale = roomScale(game, dg, t, index, names.length);
     if (t.type === 'event') {
       const pool = dg.events?.length ? dg.events : Object.keys(data.events);
       room.eventId = pool[Math.floor(rng() * pool.length)];

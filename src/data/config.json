@@ -4,68 +4,316 @@
   "saveKey": "genesis.save",
   "autosaveSeconds": 15,
   "debug": true,
-  "offline": { "maxHours": 8, "summaryMinSeconds": 60, "travelSecondsPerRoom": 6 },
-
-  "resources": [
-    { "id": "dna", "name": "ADN brut", "icon": "🧬", "color": "#00e5ff", "header": true },
-    { "id": "biomass", "name": "Biomasse", "icon": "🌿", "color": "#39ff14", "header": true },
-    { "id": "credits", "name": "Crédits", "icon": "💠", "color": "#ffd166", "header": true },
-    { "id": "rare", "name": "Échantillons rares", "icon": "💎", "color": "#b388ff", "header": true },
-    { "id": "evoMaterial", "name": "Matériaux d'évolution", "icon": "🔶", "color": "#ff9f1c", "header": false }
-  ],
-
-  "startState": {
-    "resources": { "dna": 120, "biomass": 40, "credits": 250, "rare": 2, "evoMaterial": 0 },
-    "buildings": { "gene_extractor": 1, "incubator": 1 },
-    "unlockedSpecies": ["sp_crawler"],
-    "unlockedDungeons": ["dg_lab_ruins"],
-    "creatures": [ { "species": "sp_crawler", "name": "Alpha-1" } ],
-    "genes": ["g_sharp_claws", "g_chitin_plates", "g_acid_gland", "g_compound_eyes", "g_hunter_instinct", "g_swift_legs"]
+  "offline": {
+    "maxHours": 8,
+    "summaryMinSeconds": 60,
+    "travelSecondsPerRoom": 6
   },
-
+  "resources": [
+    {
+      "id": "dna",
+      "name": "ADN brut",
+      "icon": "🧬",
+      "color": "#00e5ff",
+      "header": true
+    },
+    {
+      "id": "biomass",
+      "name": "Biomasse",
+      "icon": "🌿",
+      "color": "#39ff14",
+      "header": true
+    },
+    {
+      "id": "credits",
+      "name": "Crédits",
+      "icon": "💠",
+      "color": "#ffd166",
+      "header": true
+    },
+    {
+      "id": "rare",
+      "name": "Échantillons rares",
+      "icon": "💎",
+      "color": "#b388ff",
+      "header": true
+    },
+    {
+      "id": "evoMaterial",
+      "name": "Matériaux d'évolution",
+      "icon": "🔶",
+      "color": "#ff9f1c",
+      "header": false
+    }
+  ],
+  "startState": {
+    "resources": {
+      "dna": 120,
+      "biomass": 40,
+      "credits": 250,
+      "rare": 2,
+      "evoMaterial": 0
+    },
+    "buildings": {
+      "gene_extractor": 1,
+      "incubator": 1
+    },
+    "unlockedSpecies": [
+      "sp_crawler"
+    ],
+    "unlockedDungeons": [
+      "dg_lab_ruins"
+    ],
+    "creatures": [
+      {
+        "species": "sp_crawler",
+        "name": "Alpha-1"
+      }
+    ],
+    "genes": [
+      "g_sharp_claws",
+      "g_chitin_plates",
+      "g_acid_gland",
+      "g_compound_eyes",
+      "g_hunter_instinct",
+      "g_swift_legs"
+    ]
+  },
   "geneSlots": [
-    { "id": "structure", "name": "Structure", "icon": "🦴" },
-    { "id": "limbs", "name": "Membres", "icon": "🦵" },
-    { "id": "organs", "name": "Organes", "icon": "🫀" },
-    { "id": "senses", "name": "Sensoriel", "icon": "👁️" },
-    { "id": "instinct", "name": "Instinct", "icon": "🧠" }
+    {
+      "id": "structure",
+      "name": "Structure",
+      "icon": "🦴"
+    },
+    {
+      "id": "limbs",
+      "name": "Membres",
+      "icon": "🦵"
+    },
+    {
+      "id": "organs",
+      "name": "Organes",
+      "icon": "🫀"
+    },
+    {
+      "id": "senses",
+      "name": "Sensoriel",
+      "icon": "👁️"
+    },
+    {
+      "id": "instinct",
+      "name": "Instinct",
+      "icon": "🧠"
+    }
   ],
-
   "stats": [
-    { "id": "hp", "name": "Points de vie", "short": "PV", "levelGrowth": 0.10, "decimals": 0 },
-    { "id": "atk", "name": "Attaque", "short": "ATQ", "levelGrowth": 0.08, "decimals": 0 },
-    { "id": "def", "name": "Défense", "short": "DÉF", "levelGrowth": 0.06, "decimals": 0 },
-    { "id": "spd", "name": "Vitesse", "short": "VIT", "levelGrowth": 0.01, "decimals": 0, "min": 20, "stageScale": false },
-    { "id": "acc", "name": "Précision", "short": "PRÉ", "levelGrowth": 0.004, "decimals": 0, "min": 10, "stageScale": false },
-    { "id": "crit", "name": "Critique (%)", "short": "CRIT", "levelGrowth": 0, "decimals": 1, "min": 0, "max": 80, "stageScale": false },
-    { "id": "regen", "name": "Régénération (PV/s)", "short": "RÉG", "levelGrowth": 0.04, "decimals": 1, "min": 0 }
+    {
+      "id": "hp",
+      "name": "Points de vie",
+      "short": "PV",
+      "levelGrowth": 0.1,
+      "decimals": 0
+    },
+    {
+      "id": "atk",
+      "name": "Attaque",
+      "short": "ATQ",
+      "levelGrowth": 0.08,
+      "decimals": 0
+    },
+    {
+      "id": "def",
+      "name": "Défense",
+      "short": "DÉF",
+      "levelGrowth": 0.06,
+      "decimals": 0
+    },
+    {
+      "id": "spd",
+      "name": "Vitesse",
+      "short": "VIT",
+      "levelGrowth": 0.01,
+      "decimals": 0,
+      "min": 20,
+      "stageScale": false
+    },
+    {
+      "id": "acc",
+      "name": "Précision",
+      "short": "PRÉ",
+      "levelGrowth": 0.004,
+      "decimals": 0,
+      "min": 10,
+      "stageScale": false
+    },
+    {
+      "id": "crit",
+      "name": "Critique (%)",
+      "short": "CRIT",
+      "levelGrowth": 0,
+      "decimals": 1,
+      "min": 0,
+      "max": 80,
+      "stageScale": false
+    },
+    {
+      "id": "regen",
+      "name": "Régénération (PV/s)",
+      "short": "RÉG",
+      "levelGrowth": 0.04,
+      "decimals": 1,
+      "min": 0
+    }
   ],
-
   "stages": [
-    { "id": "larva", "name": "Larve", "statMult": 1.0, "maxLevel": 10, "evolution": { "minLevel": 10, "cost": { "rare": 1, "credits": 100 } } },
-    { "id": "young", "name": "Jeune", "statMult": 1.3, "maxLevel": 25, "evolution": { "minLevel": 25, "cost": { "rare": 2, "evoMaterial": 1 } } },
-    { "id": "mature", "name": "Mature", "statMult": 1.7, "maxLevel": 40, "evolution": { "minLevel": 40, "cost": { "rare": 4, "evoMaterial": 3 } } },
-    { "id": "alpha", "name": "Alpha", "statMult": 2.3, "maxLevel": 60, "evolution": null }
+    {
+      "id": "larva",
+      "name": "Larve",
+      "statMult": 1.0,
+      "maxLevel": 10,
+      "evolution": {
+        "minLevel": 10,
+        "cost": {
+          "rare": 1,
+          "credits": 100
+        }
+      }
+    },
+    {
+      "id": "young",
+      "name": "Jeune",
+      "statMult": 1.3,
+      "maxLevel": 25,
+      "evolution": {
+        "minLevel": 25,
+        "cost": {
+          "rare": 2,
+          "evoMaterial": 1
+        }
+      }
+    },
+    {
+      "id": "mature",
+      "name": "Mature",
+      "statMult": 1.7,
+      "maxLevel": 40,
+      "evolution": {
+        "minLevel": 40,
+        "cost": {
+          "rare": 4,
+          "evoMaterial": 3
+        }
+      }
+    },
+    {
+      "id": "alpha",
+      "name": "Alpha",
+      "statMult": 2.3,
+      "maxLevel": 60,
+      "evolution": null
+    }
   ],
-
-  "xp": { "base": 30, "growth": 1.22 },
-  "feed": { "biomassCost": 10, "xpGain": 30 },
-  "genes": { "levelScale": 0.25, "maxLevel": 10, "fragmentsToCraft": 5, "defaultUpgrade": { "base": { "dna": 20 }, "growth": 1.6 } },
-
+  "xp": {
+    "base": 30,
+    "growth": 1.22
+  },
+  "feed": {
+    "biomassCost": 15,
+    "xpGain": 30
+  },
+  "genes": {
+    "levelScale": 0.25,
+    "maxLevel": 10,
+    "fragmentsToCraft": 8,
+    "defaultUpgrade": {
+      "base": {
+        "dna": 20
+      },
+      "growth": 1.6
+    }
+  },
   "squad": {
     "baseSize": 3,
     "positions": [
-      { "id": "front", "name": "Avant-garde", "description": "Attire les ennemis. +25% DÉF, +10% PV.", "spawn": { "x": 0.38, "y": 0.50 }, "statMult": { "def": 1.25, "hp": 1.10 }, "aggro": 3 },
-      { "id": "middle", "name": "Ligne centrale", "description": "Équilibrée. +10% ATQ.", "spawn": { "x": 0.27, "y": 0.28 }, "statMult": { "atk": 1.10 }, "aggro": 2 },
-      { "id": "back", "name": "Arrière-garde", "description": "Peu ciblée. +15% PRÉ, +30% CRIT.", "spawn": { "x": 0.14, "y": 0.72 }, "statMult": { "acc": 1.15, "crit": 1.30 }, "aggro": 1 },
-      { "id": "flank_a", "name": "Flanc haut", "description": "Position bonus (escouade étendue).", "spawn": { "x": 0.20, "y": 0.12 }, "statMult": { "spd": 1.10 }, "aggro": 1.5 },
-      { "id": "flank_b", "name": "Flanc bas", "description": "Position bonus (escouade étendue).", "spawn": { "x": 0.20, "y": 0.88 }, "statMult": { "spd": 1.10 }, "aggro": 1.5 }
+      {
+        "id": "front",
+        "name": "Avant-garde",
+        "description": "Attire les ennemis. +25% DÉF, +10% PV.",
+        "spawn": {
+          "x": 0.38,
+          "y": 0.5
+        },
+        "statMult": {
+          "def": 1.25,
+          "hp": 1.1
+        },
+        "aggro": 3
+      },
+      {
+        "id": "middle",
+        "name": "Ligne centrale",
+        "description": "Équilibrée. +10% ATQ.",
+        "spawn": {
+          "x": 0.27,
+          "y": 0.28
+        },
+        "statMult": {
+          "atk": 1.1
+        },
+        "aggro": 2
+      },
+      {
+        "id": "back",
+        "name": "Arrière-garde",
+        "description": "Peu ciblée. +15% PRÉ, +30% CRIT.",
+        "spawn": {
+          "x": 0.14,
+          "y": 0.72
+        },
+        "statMult": {
+          "acc": 1.15,
+          "crit": 1.3
+        },
+        "aggro": 1
+      },
+      {
+        "id": "flank_a",
+        "name": "Flanc haut",
+        "description": "Position bonus (escouade étendue).",
+        "spawn": {
+          "x": 0.2,
+          "y": 0.12
+        },
+        "statMult": {
+          "spd": 1.1
+        },
+        "aggro": 1.5
+      },
+      {
+        "id": "flank_b",
+        "name": "Flanc bas",
+        "description": "Position bonus (escouade étendue).",
+        "spawn": {
+          "x": 0.2,
+          "y": 0.88
+        },
+        "statMult": {
+          "spd": 1.1
+        },
+        "aggro": 1.5
+      }
     ]
   },
-
   "combat": {
-    "arena": { "width": 800, "height": 450 },
-    "speeds": [1, 2, 4],
+    "arena": {
+      "width": 800,
+      "height": 450
+    },
+    "speeds": [
+      1,
+      2,
+      4
+    ],
     "moveFactor": 0.9,
     "unitRadius": 14,
     "bossRadiusMult": 1.6,
@@ -78,39 +326,142 @@
     "globalCooldown": 0.4,
     "restHealPct": 0.25,
     "maxSubstep": 0.05,
-    "enemySpawn": { "xMin": 0.62, "xMax": 0.92 },
+    "enemySpawn": {
+      "xMin": 0.62,
+      "xMax": 0.92
+    },
     "projectileRangeThreshold": 60
   },
-
-  "dungeon": { "retreatKeepPct": 0.5, "autoAdvanceDelay": 1.5 },
-
-  "fusion": { "count": 3, "sameLevel": true, "sameSlot": true, "sameGene": false },
-
-  "hybrid": { "maxChance": 0.95 },
+  "dungeon": {
+    "retreatKeepPct": 0.5,
+    "autoAdvanceDelay": 1.5,
+    "roomRamp": 0.5
+  },
+  "fusion": {
+    "count": 3,
+    "sameLevel": true,
+    "sameSlot": true,
+    "sameGene": false
+  },
+  "hybrid": {
+    "maxChance": 0.95
+  },
   "mutation": {
-    "cost": { "dna": 80, "biomass": 40 }, "costGrowth": 1.7, "failChance": 0.2, "failMin": 0.08, "rareBase": 0.08, "rareMax": 0.5,
+    "cost": {
+      "dna": 80,
+      "biomass": 40
+    },
+    "costGrowth": 1.7,
+    "failChance": 0.2,
+    "failMin": 0.08,
+    "rareBase": 0.08,
+    "rareMax": 0.5,
     "pool": [
-      { "stat": "hp", "name": "Tissus denses", "pct": 0.06 }, { "stat": "atk", "name": "Muscles hypertrophiés", "pct": 0.05 },
-      { "stat": "def", "name": "Peau épaissie", "pct": 0.06 }, { "stat": "spd", "name": "Influx nerveux rapide", "add": 6 },
-      { "stat": "acc", "name": "Rétine affinée", "add": 5 }, { "stat": "crit", "name": "Instinct meurtrier", "add": 3 },
-      { "stat": "regen", "name": "Cicatrisation accélérée", "add": 0.6 }
+      {
+        "stat": "hp",
+        "name": "Tissus denses",
+        "pct": 0.06
+      },
+      {
+        "stat": "atk",
+        "name": "Muscles hypertrophiés",
+        "pct": 0.05
+      },
+      {
+        "stat": "def",
+        "name": "Peau épaissie",
+        "pct": 0.06
+      },
+      {
+        "stat": "spd",
+        "name": "Influx nerveux rapide",
+        "add": 6
+      },
+      {
+        "stat": "acc",
+        "name": "Rétine affinée",
+        "add": 5
+      },
+      {
+        "stat": "crit",
+        "name": "Instinct meurtrier",
+        "add": 3
+      },
+      {
+        "stat": "regen",
+        "name": "Cicatrisation accélérée",
+        "add": 0.6
+      }
     ]
   },
-  "cloning": { "costMult": 2.5, "baseCost": { "credits": 150, "rare": 1 }, "minMult": 0.4, "geneCopyCost": { "dna": 40 }, "evolvedLevelPct": 0.5 },
-  "incubator": { "namePrefix": "Spécimen" },
-
+  "cloning": {
+    "costMult": 2.5,
+    "baseCost": {
+      "credits": 150,
+      "rare": 1
+    },
+    "minMult": 0.4,
+    "geneCopyCost": {
+      "dna": 40
+    },
+    "evolvedLevelPct": 0.5
+  },
+  "incubator": {
+    "namePrefix": "Spécimen"
+  },
   "render": {
-    "layerOrder": ["effects_back", "body", "structure", "limbs", "organs", "senses", "instinct", "effects_front"],
-    "defaultSize": { "width": 48, "height": 48 },
+    "layerOrder": [
+      "effects_back",
+      "body",
+      "structure",
+      "limbs",
+      "organs",
+      "senses",
+      "instinct",
+      "effects_front"
+    ],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
     "portraitSize": 96,
     "animFps": 8,
     "slotPlaceholders": {
-      "structure": { "shape": "ring", "color": "#8be9fd", "scale": 1.15 },
-      "limbs": { "shape": "pair", "color": "#50fa7b", "scale": 0.3, "spread": 0.6 },
-      "organs": { "shape": "circle", "color": "#ff79c6", "scale": 0.3 },
-      "senses": { "shape": "eyes", "color": "#f1fa8c", "scale": 0.14, "offset": { "x": 0, "y": -0.22 } },
-      "instinct": { "shape": "glow", "color": "#b388ff", "scale": 1.5 }
+      "structure": {
+        "shape": "ring",
+        "color": "#8be9fd",
+        "scale": 1.15
+      },
+      "limbs": {
+        "shape": "pair",
+        "color": "#50fa7b",
+        "scale": 0.3,
+        "spread": 0.6
+      },
+      "organs": {
+        "shape": "circle",
+        "color": "#ff79c6",
+        "scale": 0.3
+      },
+      "senses": {
+        "shape": "eyes",
+        "color": "#f1fa8c",
+        "scale": 0.14,
+        "offset": {
+          "x": 0,
+          "y": -0.22
+        }
+      },
+      "instinct": {
+        "shape": "glow",
+        "color": "#b388ff",
+        "scale": 1.5
+      }
     },
-    "arena": { "floorColor": "#0b1320", "gridColor": "#13233a", "tileSize": 40 }
+    "arena": {
+      "floorColor": "#0b1320",
+      "gridColor": "#13233a",
+      "tileSize": 40
+    }
   }
 }

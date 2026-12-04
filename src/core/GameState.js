@@ -16,7 +16,7 @@ export class GameState {
     this.research = { done: [], active: null }; // active: { id, endsAt, startedAt }
     this.incubations = [];     // [{ species, startedAt, endsAt }]
     this.dungeons = {};        // { id: { unlocked, clears, bestRoom, firstCleared } }
-    this.settings = { combatSpeed: 1, autoAdvance: true, autoExplore: false, autoExploreDungeon: null, renderStyle: 'wire', effects: true, tutorialDone: false };
+    this.settings = { combatSpeed: 1, autoAdvance: true, autoExplore: false, autoExploreDungeon: null, renderStyle: 'wire', effects: true, quality: 'auto', tutorialDone: false };
     this.stats = { kills: 0, runsStarted: 0, runsCompleted: 0, runsFailed: 0, playSeconds: 0 };
     this.idCounter = 1;
     this.lastSave = Date.now();

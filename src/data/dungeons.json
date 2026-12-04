@@ -1,64 +1,910 @@
 {
   "_comment": "roomTemplates = modèles de salle. layouts = suites de modèles. dungeons[].layout ou dungeons[].rooms (liste de noms de modèles). 'scale' multiplie les stats ennemies (x difficultyScale du donjon).",
   "roomTemplates": {
-    "easy": { "type": "combat", "count": [2, 3], "scale": 1.0, "label": "Ennemis faciles" },
-    "reinforced": { "type": "combat", "count": [3, 4], "scale": 1.25, "label": "Ennemis renforcés" },
-    "strong": { "type": "combat", "count": [3, 5], "scale": 1.5, "label": "Ennemis puissants" },
-    "event": { "type": "event", "label": "Événement" },
-    "miniboss": { "type": "boss", "boss": "miniboss", "escort": [1, 2], "scale": 1.0, "label": "Mini-boss" },
-    "boss": { "type": "boss", "boss": "final", "escort": [0, 2], "scale": 1.0, "label": "Boss final" },
-    "swarm": {"type": "combat", "count": [5, 7], "scale": 0.8, "label": "Nuée"},
-    "brutal": {"type": "combat", "count": [4, 6], "scale": 1.7, "label": "Assaut brutal"},
-    "elite": {"type": "combat", "count": [2, 3], "scale": 1.9, "label": "Élite"},
-    "miniboss2": {"type": "boss", "boss": "miniboss2", "escort": [1, 2], "scale": 1.0, "label": "Second mini-boss"}
+    "easy": {
+      "type": "combat",
+      "count": [
+        2,
+        3
+      ],
+      "scale": 1.0,
+      "label": "Ennemis faciles"
+    },
+    "reinforced": {
+      "type": "combat",
+      "count": [
+        3,
+        4
+      ],
+      "scale": 1.25,
+      "label": "Ennemis renforcés"
+    },
+    "strong": {
+      "type": "combat",
+      "count": [
+        3,
+        5
+      ],
+      "scale": 1.5,
+      "label": "Ennemis puissants"
+    },
+    "event": {
+      "type": "event",
+      "label": "Événement"
+    },
+    "miniboss": {
+      "type": "boss",
+      "boss": "miniboss",
+      "escort": [
+        1,
+        2
+      ],
+      "scale": 1.0,
+      "label": "Mini-boss"
+    },
+    "boss": {
+      "type": "boss",
+      "boss": "final",
+      "escort": [
+        0,
+        2
+      ],
+      "scale": 1.0,
+      "label": "Boss final"
+    },
+    "swarm": {
+      "type": "combat",
+      "count": [
+        5,
+        7
+      ],
+      "scale": 0.8,
+      "label": "Nuée"
+    },
+    "brutal": {
+      "type": "combat",
+      "count": [
+        4,
+        6
+      ],
+      "scale": 1.7,
+      "label": "Assaut brutal"
+    },
+    "elite": {
+      "type": "combat",
+      "count": [
+        2,
+        3
+      ],
+      "scale": 1.9,
+      "label": "Élite"
+    },
+    "miniboss2": {
+      "type": "boss",
+      "boss": "miniboss2",
+      "escort": [
+        1,
+        2
+      ],
+      "scale": 1.0,
+      "label": "Second mini-boss"
+    }
   },
   "layouts": {
-    "standard10": ["easy", "easy", "event", "reinforced", "miniboss", "strong", "strong", "strong", "strong", "boss"],
-    "hive12": ["easy", "swarm", "event", "swarm", "reinforced", "miniboss", "swarm", "strong", "event", "swarm", "elite", "boss"],
-    "crystal8": ["reinforced", "elite", "event", "elite", "miniboss", "elite", "elite", "boss"],
-    "gauntlet15": ["easy", "reinforced", "reinforced", "event", "strong", "strong", "miniboss", "strong", "swarm", "elite", "event", "elite", "brutal", "brutal", "boss"],
-    "brutal11": ["reinforced", "strong", "event", "strong", "miniboss", "strong", "brutal", "event", "brutal", "elite", "boss"],
-    "bossrush6": ["elite", "miniboss", "event", "miniboss2", "elite", "boss"],
-    "final12": ["strong", "brutal", "event", "elite", "miniboss", "brutal", "elite", "event", "miniboss2", "elite", "brutal", "boss"]
+    "standard10": [
+      "easy",
+      "easy",
+      "event",
+      "reinforced",
+      "miniboss",
+      "strong",
+      "strong",
+      "strong",
+      "strong",
+      "boss"
+    ],
+    "hive12": [
+      "easy",
+      "swarm",
+      "event",
+      "swarm",
+      "reinforced",
+      "miniboss",
+      "swarm",
+      "strong",
+      "event",
+      "swarm",
+      "elite",
+      "boss"
+    ],
+    "crystal8": [
+      "reinforced",
+      "elite",
+      "event",
+      "elite",
+      "miniboss",
+      "elite",
+      "elite",
+      "boss"
+    ],
+    "gauntlet15": [
+      "easy",
+      "reinforced",
+      "reinforced",
+      "event",
+      "strong",
+      "strong",
+      "miniboss",
+      "strong",
+      "swarm",
+      "elite",
+      "event",
+      "elite",
+      "brutal",
+      "brutal",
+      "boss"
+    ],
+    "brutal11": [
+      "reinforced",
+      "strong",
+      "event",
+      "strong",
+      "miniboss",
+      "strong",
+      "brutal",
+      "event",
+      "brutal",
+      "elite",
+      "boss"
+    ],
+    "bossrush6": [
+      "elite",
+      "miniboss",
+      "event",
+      "miniboss2",
+      "elite",
+      "boss"
+    ],
+    "final12": [
+      "strong",
+      "brutal",
+      "event",
+      "elite",
+      "miniboss",
+      "brutal",
+      "elite",
+      "event",
+      "miniboss2",
+      "elite",
+      "brutal",
+      "boss"
+    ]
   },
   "events": [
-    { "id": "ev_fountain", "title": "Fontaine de biomasse", "text": "Un bassin de liquide nutritif luit dans la pénombre.",
+    {
+      "id": "ev_fountain",
+      "title": "Fontaine de biomasse",
+      "text": "Un bassin de liquide nutritif luit dans la pénombre.",
       "choices": [
-        { "label": "Boire (soigne 40% de l'escouade)", "effects": [ { "type": "healSquad", "pct": 0.4 } ] },
-        { "label": "Prélever des échantillons (+biomasse, léger risque)", "effects": [ { "type": "resource", "id": "biomass", "min": 20, "max": 35 }, { "type": "damageSquad", "pct": 0.1, "chance": 0.4 } ] },
-        { "label": "Ignorer", "effects": [] }
-      ] },
-    { "id": "ev_cache", "title": "Cache abandonnée", "text": "Un coffre de laboratoire à moitié ouvert.",
+        {
+          "label": "Boire (soigne 40% de l'escouade)",
+          "effects": [
+            {
+              "type": "healSquad",
+              "pct": 0.4
+            }
+          ]
+        },
+        {
+          "label": "Prélever des échantillons (+biomasse, léger risque)",
+          "effects": [
+            {
+              "type": "resource",
+              "id": "biomass",
+              "min": 10,
+              "max": 17
+            },
+            {
+              "type": "damageSquad",
+              "pct": 0.1,
+              "chance": 0.4
+            }
+          ]
+        },
+        {
+          "label": "Ignorer",
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "ev_cache",
+      "title": "Cache abandonnée",
+      "text": "Un coffre de laboratoire à moitié ouvert.",
       "choices": [
-        { "label": "Forcer le coffre (crédits, piège possible)", "effects": [ { "type": "resource", "id": "credits", "min": 40, "max": 90 }, { "type": "damageSquad", "pct": 0.2, "chance": 0.3 } ] },
-        { "label": "Fouiller prudemment (ADN + fragment)", "effects": [ { "type": "resource", "id": "dna", "min": 15, "max": 30 }, { "type": "fragment", "id": "g_swift_legs", "min": 1, "max": 2, "chance": 0.5 } ] }
-      ] },
-    {"id": "ev_altar", "title": "Autel génétique", "text": "Un autel couvert de filaments pulse faiblement.", "choices": [{"label": "Offrir du sang (soigne 0%, +fragments, -15% PV)", "effects": [{"type": "fragment", "id": "g_chitin_plates", "min": 1, "max": 3}, {"type": "fragment", "id": "g_sharp_claws", "min": 1, "max": 2, "chance": 0.6}, {"type": "damageSquad", "pct": 0.15}]}, {"label": "Prier (soigne 25%)", "effects": [{"type": "healSquad", "pct": 0.25}]}]},
-    {"id": "ev_nest", "title": "Nid abandonné", "text": "Des œufs luisent dans un nid déserté.", "choices": [{"label": "Récolter la biomasse (risque de morsure)", "effects": [{"type": "resource", "id": "biomass", "min": 30, "max": 60}, {"type": "damageSquad", "pct": 0.2, "chance": 0.5}]}, {"label": "Contourner", "effects": []}]},
-    {"id": "ev_terminal", "title": "Terminal de recherche", "text": "Un terminal encore alimenté affiche des données génétiques.", "choices": [{"label": "Pirater (ADN + chance d'échantillon rare)", "effects": [{"type": "resource", "id": "dna", "min": 40, "max": 90}, {"type": "resource", "id": "rare", "min": 1, "max": 1, "chance": 0.25}]}, {"label": "Vendre les données (crédits)", "effects": [{"type": "resource", "id": "credits", "min": 80, "max": 160}]}]}
+        {
+          "label": "Forcer le coffre (crédits, piège possible)",
+          "effects": [
+            {
+              "type": "resource",
+              "id": "credits",
+              "min": 40,
+              "max": 90
+            },
+            {
+              "type": "damageSquad",
+              "pct": 0.2,
+              "chance": 0.3
+            }
+          ]
+        },
+        {
+          "label": "Fouiller prudemment (ADN + fragment)",
+          "effects": [
+            {
+              "type": "resource",
+              "id": "dna",
+              "min": 15,
+              "max": 30
+            },
+            {
+              "type": "fragment",
+              "id": "g_swift_legs",
+              "min": 1,
+              "max": 1,
+              "chance": 0.25
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ev_altar",
+      "title": "Autel génétique",
+      "text": "Un autel couvert de filaments pulse faiblement.",
+      "choices": [
+        {
+          "label": "Offrir du sang (soigne 0%, +fragments, -15% PV)",
+          "effects": [
+            {
+              "type": "fragment",
+              "id": "g_chitin_plates",
+              "min": 1,
+              "max": 1,
+              "chance": 0.5
+            },
+            {
+              "type": "fragment",
+              "id": "g_sharp_claws",
+              "min": 1,
+              "max": 1,
+              "chance": 0.3
+            },
+            {
+              "type": "damageSquad",
+              "pct": 0.15
+            }
+          ]
+        },
+        {
+          "label": "Prier (soigne 25%)",
+          "effects": [
+            {
+              "type": "healSquad",
+              "pct": 0.25
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ev_nest",
+      "title": "Nid abandonné",
+      "text": "Des œufs luisent dans un nid déserté.",
+      "choices": [
+        {
+          "label": "Récolter la biomasse (risque de morsure)",
+          "effects": [
+            {
+              "type": "resource",
+              "id": "biomass",
+              "min": 15,
+              "max": 30
+            },
+            {
+              "type": "damageSquad",
+              "pct": 0.2,
+              "chance": 0.5
+            }
+          ]
+        },
+        {
+          "label": "Contourner",
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "ev_terminal",
+      "title": "Terminal de recherche",
+      "text": "Un terminal encore alimenté affiche des données génétiques.",
+      "choices": [
+        {
+          "label": "Pirater (ADN + chance d'échantillon rare)",
+          "effects": [
+            {
+              "type": "resource",
+              "id": "dna",
+              "min": 40,
+              "max": 90
+            },
+            {
+              "type": "resource",
+              "id": "rare",
+              "min": 1,
+              "max": 1,
+              "chance": 0.25
+            }
+          ]
+        },
+        {
+          "label": "Vendre les données (crédits)",
+          "effects": [
+            {
+              "type": "resource",
+              "id": "credits",
+              "min": 80,
+              "max": 160
+            }
+          ]
+        }
+      ]
+    }
   ],
   "dungeons": [
-    { "id": "dg_lab_ruins", "name": "Ruines du laboratoire", "description": "Un ancien complexe infesté de mutants.",
-      "difficulty": 1, "difficultyScale": 1.0, "layout": "standard10", "unlockedBy": null,
-      "enemyPool": [ { "id": "en_slime", "weight": 5 }, { "id": "en_spore", "weight": 3 }, { "id": "en_golem", "weight": 2 } ],
-      "bosses": { "miniboss": "en_guardian", "final": "en_chimera_queen" },
-      "events": ["ev_fountain", "ev_cache", "ev_altar", "ev_nest", "ev_terminal"],
-      "rewards": { "firstClear": { "credits": 300, "rare": 2, "dna": 100 }, "clear": { "credits": 60, "dna": 20 } },
-      "visual": { "background": null, "tile": null, "floorColor": "#0b1320", "gridColor": "#13233a" } },
-    { "id": "dg_depths", "name": "Profondeurs mutantes", "description": "Plus profond, plus dangereux (mêmes ennemis, stats x1.5).",
-      "difficulty": 2, "difficultyScale": 1.5, "layout": "standard10", "unlockedBy": "dg_lab_ruins",
-      "enemyPool": [ { "id": "en_slime", "weight": 3 }, { "id": "en_spore", "weight": 4 }, { "id": "en_golem", "weight": 4 } ],
-      "bosses": { "miniboss": "en_guardian", "final": "en_chimera_queen" },
-      "events": ["ev_fountain", "ev_cache", "ev_altar", "ev_nest", "ev_terminal"],
-      "rewards": { "firstClear": { "credits": 800, "rare": 4, "dna": 300 }, "clear": { "credits": 150, "dna": 60 } },
-      "visual": { "background": null, "tile": null, "floorColor": "#140b20", "gridColor": "#241338" } },
-    {"id": "dg_hive", "name": "La Ruche toxique", "description": "Nuées d'insectes mutants et poison. 12 salles, beaucoup de petits ennemis.", "difficulty": 3, "difficultyScale": 2.0, "layout": "hive12", "unlockedBy": "dg_depths", "enemyPool": [{"id": "en_wasp", "weight": 5}, {"id": "en_swarmling", "weight": 6}, {"id": "en_bloater", "weight": 3}, {"id": "en_drone", "weight": 2}], "bosses": {"miniboss": "en_guardian", "final": "en_hive_queen"}, "events": ["ev_fountain", "ev_cache", "ev_altar", "ev_nest", "ev_terminal"], "rewards": {"firstClear": {"credits": 1200, "dna": 400, "rare": 5}, "clear": {"credits": 240, "dna": 80}}, "visual": {"background": null, "tile": null, "floorColor": "#14170b", "gridColor": "#252d12"}},
-    {"id": "dg_crystal", "name": "Cavernes cristallines", "description": "Parcours court mais très dense en élites, défenses élevées. 8 salles.", "difficulty": 4, "difficultyScale": 2.6, "layout": "crystal8", "unlockedBy": "dg_hive", "enemyPool": [{"id": "en_crystal_sentinel", "weight": 5}, {"id": "en_golem", "weight": 3}, {"id": "en_shaman", "weight": 3}], "bosses": {"miniboss": "en_crystal_warden", "final": "en_crystal_titan"}, "events": ["ev_fountain", "ev_cache", "ev_altar", "ev_nest", "ev_terminal"], "rewards": {"firstClear": {"credits": 1800, "dna": 600, "rare": 6}, "clear": {"credits": 360, "dna": 120}}, "visual": {"background": null, "tile": null, "floorColor": "#08181c", "gridColor": "#0f3039"}},
-    {"id": "dg_swamp", "name": "Marais acide", "description": "Tireurs à distance et poisons : protégez vos créatures fragiles. 10 salles.", "difficulty": 5, "difficultyScale": 3.2, "layout": "standard10", "unlockedBy": "dg_crystal", "enemyPool": [{"id": "en_spore", "weight": 3}, {"id": "en_drone", "weight": 4}, {"id": "en_bloater", "weight": 3}, {"id": "en_shaman", "weight": 2}], "bosses": {"miniboss": "en_guardian", "final": "en_acid_hydra"}, "events": ["ev_fountain", "ev_cache", "ev_altar", "ev_nest", "ev_terminal"], "rewards": {"firstClear": {"credits": 2600, "dna": 900, "rare": 8}, "clear": {"credits": 520, "dna": 180}}, "visual": {"background": null, "tile": null, "floorColor": "#0c1a10", "gridColor": "#16301c"}},
-    {"id": "dg_gauntlet", "name": "Le Gantelet", "description": "Une longue épreuve de 15 salles d'attaquants rapides et brutaux.", "difficulty": 6, "difficultyScale": 3.9, "layout": "gauntlet15", "unlockedBy": "dg_swamp", "enemyPool": [{"id": "en_stalker", "weight": 4}, {"id": "en_mauler", "weight": 3}, {"id": "en_golem", "weight": 3}, {"id": "en_wasp", "weight": 3}], "bosses": {"miniboss": "en_crystal_warden", "final": "en_prime_hunter"}, "events": ["ev_fountain", "ev_cache", "ev_altar", "ev_nest", "ev_terminal"], "rewards": {"firstClear": {"credits": 3600, "dna": 1300, "rare": 10}, "clear": {"credits": 720, "dna": 260}}, "visual": {"background": null, "tile": null, "floorColor": "#1a0b12", "gridColor": "#33141f"}},
-    {"id": "dg_forge", "name": "Forge infernale", "description": "Flammes et brûlures, ennemis très résistants. 11 salles.", "difficulty": 7, "difficultyScale": 4.6, "layout": "brutal11", "unlockedBy": "dg_gauntlet", "enemyPool": [{"id": "en_cinder", "weight": 4}, {"id": "en_forge_golem", "weight": 3}, {"id": "en_mauler", "weight": 3}, {"id": "en_stalker", "weight": 2}], "bosses": {"miniboss": "en_hive_queen", "final": "en_magma_lord"}, "events": ["ev_fountain", "ev_cache", "ev_altar", "ev_nest", "ev_terminal"], "rewards": {"firstClear": {"credits": 5000, "dna": 1800, "rare": 12}, "clear": {"credits": 1000, "dna": 360}}, "visual": {"background": null, "tile": null, "floorColor": "#1d0d05", "gridColor": "#3a1a08"}},
-    {"id": "dg_void", "name": "Vide génétique", "description": "Enchaînement de boss : seulement 6 salles, mais chacune est un défi.", "difficulty": 8, "difficultyScale": 5.4, "layout": "bossrush6", "unlockedBy": "dg_forge", "enemyPool": [{"id": "en_void_wisp", "weight": 4}, {"id": "en_shaman", "weight": 2}, {"id": "en_crystal_sentinel", "weight": 2}], "bosses": {"miniboss": "en_crystal_titan", "miniboss2": "en_acid_hydra", "final": "en_void_sovereign"}, "events": ["ev_fountain", "ev_cache", "ev_altar", "ev_nest", "ev_terminal"], "rewards": {"firstClear": {"credits": 7000, "dna": 2500, "rare": 15}, "clear": {"credits": 1400, "dna": 500}}, "visual": {"background": null, "tile": null, "floorColor": "#0d0a1f", "gridColor": "#1e1740"}},
-    {"id": "dg_abyss", "name": "L'Abysse", "description": "Un second Gantelet, bien plus dur, peuplé de créatures abyssales.", "difficulty": 9, "difficultyScale": 6.3, "layout": "gauntlet15", "unlockedBy": "dg_void", "enemyPool": [{"id": "en_void_wisp", "weight": 3}, {"id": "en_forge_golem", "weight": 3}, {"id": "en_mauler", "weight": 3}, {"id": "en_stalker", "weight": 3}, {"id": "en_cinder", "weight": 2}], "bosses": {"miniboss": "en_magma_lord", "final": "en_abyss_leviathan"}, "events": ["ev_fountain", "ev_cache", "ev_altar", "ev_nest", "ev_terminal"], "rewards": {"firstClear": {"credits": 10000, "dna": 3500, "rare": 20}, "clear": {"credits": 2000, "dna": 700}}, "visual": {"background": null, "tile": null, "floorColor": "#050d1f", "gridColor": "#0a1d40"}},
-    {"id": "dg_core", "name": "Cœur du Génome", "description": "Le donjon final : 12 salles, deux mini-boss et le Cœur lui-même.", "difficulty": 10, "difficultyScale": 7.2, "layout": "final12", "unlockedBy": "dg_abyss", "enemyPool": [{"id": "en_void_wisp", "weight": 3}, {"id": "en_forge_golem", "weight": 3}, {"id": "en_crystal_sentinel", "weight": 3}, {"id": "en_stalker", "weight": 3}, {"id": "en_shaman", "weight": 2}], "bosses": {"miniboss": "en_void_sovereign", "miniboss2": "en_abyss_leviathan", "final": "en_genome_core"}, "events": ["ev_fountain", "ev_cache", "ev_altar", "ev_nest", "ev_terminal"], "rewards": {"firstClear": {"credits": 15000, "dna": 5000, "rare": 30}, "clear": {"credits": 3000, "dna": 1000}}, "visual": {"background": null, "tile": null, "floorColor": "#1a0518", "gridColor": "#3a0c35"}}
+    {
+      "id": "dg_lab_ruins",
+      "name": "Ruines du laboratoire",
+      "description": "Un ancien complexe infesté de mutants.",
+      "difficulty": 1,
+      "difficultyScale": 1.0,
+      "layout": "standard10",
+      "unlockedBy": null,
+      "enemyPool": [
+        {
+          "id": "en_slime",
+          "weight": 5
+        },
+        {
+          "id": "en_spore",
+          "weight": 3
+        },
+        {
+          "id": "en_golem",
+          "weight": 2
+        }
+      ],
+      "bosses": {
+        "miniboss": "en_guardian",
+        "final": "en_chimera_queen"
+      },
+      "events": [
+        "ev_fountain",
+        "ev_cache",
+        "ev_altar",
+        "ev_nest",
+        "ev_terminal"
+      ],
+      "rewards": {
+        "firstClear": {
+          "credits": 300,
+          "rare": 2,
+          "dna": 100
+        },
+        "clear": {
+          "credits": 60,
+          "dna": 20
+        }
+      },
+      "visual": {
+        "background": null,
+        "tile": null,
+        "floorColor": "#0b1320",
+        "gridColor": "#13233a"
+      }
+    },
+    {
+      "id": "dg_depths",
+      "name": "Profondeurs mutantes",
+      "description": "Plus profond, plus dangereux (mêmes ennemis, stats x1.5).",
+      "difficulty": 2,
+      "difficultyScale": 1.8,
+      "layout": "standard10",
+      "unlockedBy": "dg_lab_ruins",
+      "enemyPool": [
+        {
+          "id": "en_slime",
+          "weight": 3
+        },
+        {
+          "id": "en_spore",
+          "weight": 4
+        },
+        {
+          "id": "en_golem",
+          "weight": 4
+        }
+      ],
+      "bosses": {
+        "miniboss": "en_guardian",
+        "final": "en_chimera_queen"
+      },
+      "events": [
+        "ev_fountain",
+        "ev_cache",
+        "ev_altar",
+        "ev_nest",
+        "ev_terminal"
+      ],
+      "rewards": {
+        "firstClear": {
+          "credits": 800,
+          "rare": 4,
+          "dna": 300
+        },
+        "clear": {
+          "credits": 150,
+          "dna": 60
+        }
+      },
+      "visual": {
+        "background": null,
+        "tile": null,
+        "floorColor": "#140b20",
+        "gridColor": "#241338"
+      }
+    },
+    {
+      "id": "dg_hive",
+      "name": "La Ruche toxique",
+      "description": "Nuées d'insectes mutants et poison. 12 salles, beaucoup de petits ennemis.",
+      "difficulty": 3,
+      "difficultyScale": 2.8,
+      "layout": "hive12",
+      "unlockedBy": "dg_depths",
+      "enemyPool": [
+        {
+          "id": "en_wasp",
+          "weight": 5
+        },
+        {
+          "id": "en_swarmling",
+          "weight": 6
+        },
+        {
+          "id": "en_bloater",
+          "weight": 3
+        },
+        {
+          "id": "en_drone",
+          "weight": 2
+        }
+      ],
+      "bosses": {
+        "miniboss": "en_guardian",
+        "final": "en_hive_queen"
+      },
+      "events": [
+        "ev_fountain",
+        "ev_cache",
+        "ev_altar",
+        "ev_nest",
+        "ev_terminal"
+      ],
+      "rewards": {
+        "firstClear": {
+          "credits": 1200,
+          "dna": 400,
+          "rare": 5
+        },
+        "clear": {
+          "credits": 240,
+          "dna": 80
+        }
+      },
+      "visual": {
+        "background": null,
+        "tile": null,
+        "floorColor": "#14170b",
+        "gridColor": "#252d12"
+      }
+    },
+    {
+      "id": "dg_crystal",
+      "name": "Cavernes cristallines",
+      "description": "Parcours court mais très dense en élites, défenses élevées. 8 salles.",
+      "difficulty": 4,
+      "difficultyScale": 3.9,
+      "layout": "crystal8",
+      "unlockedBy": "dg_hive",
+      "enemyPool": [
+        {
+          "id": "en_crystal_sentinel",
+          "weight": 5
+        },
+        {
+          "id": "en_golem",
+          "weight": 3
+        },
+        {
+          "id": "en_shaman",
+          "weight": 3
+        }
+      ],
+      "bosses": {
+        "miniboss": "en_crystal_warden",
+        "final": "en_crystal_titan"
+      },
+      "events": [
+        "ev_fountain",
+        "ev_cache",
+        "ev_altar",
+        "ev_nest",
+        "ev_terminal"
+      ],
+      "rewards": {
+        "firstClear": {
+          "credits": 1800,
+          "dna": 600,
+          "rare": 6
+        },
+        "clear": {
+          "credits": 360,
+          "dna": 120
+        }
+      },
+      "visual": {
+        "background": null,
+        "tile": null,
+        "floorColor": "#08181c",
+        "gridColor": "#0f3039"
+      }
+    },
+    {
+      "id": "dg_swamp",
+      "name": "Marais acide",
+      "description": "Tireurs à distance et poisons : protégez vos créatures fragiles. 10 salles.",
+      "difficulty": 5,
+      "difficultyScale": 5.0,
+      "layout": "standard10",
+      "unlockedBy": "dg_crystal",
+      "enemyPool": [
+        {
+          "id": "en_spore",
+          "weight": 3
+        },
+        {
+          "id": "en_drone",
+          "weight": 4
+        },
+        {
+          "id": "en_bloater",
+          "weight": 3
+        },
+        {
+          "id": "en_shaman",
+          "weight": 2
+        }
+      ],
+      "bosses": {
+        "miniboss": "en_guardian",
+        "final": "en_acid_hydra"
+      },
+      "events": [
+        "ev_fountain",
+        "ev_cache",
+        "ev_altar",
+        "ev_nest",
+        "ev_terminal"
+      ],
+      "rewards": {
+        "firstClear": {
+          "credits": 2600,
+          "dna": 900,
+          "rare": 8
+        },
+        "clear": {
+          "credits": 520,
+          "dna": 180
+        }
+      },
+      "visual": {
+        "background": null,
+        "tile": null,
+        "floorColor": "#0c1a10",
+        "gridColor": "#16301c"
+      }
+    },
+    {
+      "id": "dg_gauntlet",
+      "name": "Le Gantelet",
+      "description": "Une longue épreuve de 15 salles d'attaquants rapides et brutaux.",
+      "difficulty": 6,
+      "difficultyScale": 5.8,
+      "layout": "gauntlet15",
+      "unlockedBy": "dg_swamp",
+      "enemyPool": [
+        {
+          "id": "en_stalker",
+          "weight": 4
+        },
+        {
+          "id": "en_mauler",
+          "weight": 3
+        },
+        {
+          "id": "en_golem",
+          "weight": 3
+        },
+        {
+          "id": "en_wasp",
+          "weight": 3
+        }
+      ],
+      "bosses": {
+        "miniboss": "en_crystal_warden",
+        "final": "en_prime_hunter"
+      },
+      "events": [
+        "ev_fountain",
+        "ev_cache",
+        "ev_altar",
+        "ev_nest",
+        "ev_terminal"
+      ],
+      "rewards": {
+        "firstClear": {
+          "credits": 3600,
+          "dna": 1300,
+          "rare": 10
+        },
+        "clear": {
+          "credits": 720,
+          "dna": 260
+        }
+      },
+      "visual": {
+        "background": null,
+        "tile": null,
+        "floorColor": "#1a0b12",
+        "gridColor": "#33141f"
+      }
+    },
+    {
+      "id": "dg_forge",
+      "name": "Forge infernale",
+      "description": "Flammes et brûlures, ennemis très résistants. 11 salles.",
+      "difficulty": 7,
+      "difficultyScale": 6.8,
+      "layout": "brutal11",
+      "unlockedBy": "dg_gauntlet",
+      "enemyPool": [
+        {
+          "id": "en_cinder",
+          "weight": 4
+        },
+        {
+          "id": "en_forge_golem",
+          "weight": 3
+        },
+        {
+          "id": "en_mauler",
+          "weight": 3
+        },
+        {
+          "id": "en_stalker",
+          "weight": 2
+        }
+      ],
+      "bosses": {
+        "miniboss": "en_hive_queen",
+        "final": "en_magma_lord"
+      },
+      "events": [
+        "ev_fountain",
+        "ev_cache",
+        "ev_altar",
+        "ev_nest",
+        "ev_terminal"
+      ],
+      "rewards": {
+        "firstClear": {
+          "credits": 5000,
+          "dna": 1800,
+          "rare": 12
+        },
+        "clear": {
+          "credits": 1000,
+          "dna": 360
+        }
+      },
+      "visual": {
+        "background": null,
+        "tile": null,
+        "floorColor": "#1d0d05",
+        "gridColor": "#3a1a08"
+      }
+    },
+    {
+      "id": "dg_void",
+      "name": "Vide génétique",
+      "description": "Enchaînement de boss : seulement 6 salles, mais chacune est un défi.",
+      "difficulty": 8,
+      "difficultyScale": 7.8,
+      "layout": "bossrush6",
+      "unlockedBy": "dg_forge",
+      "enemyPool": [
+        {
+          "id": "en_void_wisp",
+          "weight": 4
+        },
+        {
+          "id": "en_shaman",
+          "weight": 2
+        },
+        {
+          "id": "en_crystal_sentinel",
+          "weight": 2
+        }
+      ],
+      "bosses": {
+        "miniboss": "en_crystal_titan",
+        "miniboss2": "en_acid_hydra",
+        "final": "en_void_sovereign"
+      },
+      "events": [
+        "ev_fountain",
+        "ev_cache",
+        "ev_altar",
+        "ev_nest",
+        "ev_terminal"
+      ],
+      "rewards": {
+        "firstClear": {
+          "credits": 7000,
+          "dna": 2500,
+          "rare": 15
+        },
+        "clear": {
+          "credits": 1400,
+          "dna": 500
+        }
+      },
+      "visual": {
+        "background": null,
+        "tile": null,
+        "floorColor": "#0d0a1f",
+        "gridColor": "#1e1740"
+      }
+    },
+    {
+      "id": "dg_abyss",
+      "name": "L'Abysse",
+      "description": "Un second Gantelet, bien plus dur, peuplé de créatures abyssales.",
+      "difficulty": 9,
+      "difficultyScale": 9.0,
+      "layout": "gauntlet15",
+      "unlockedBy": "dg_void",
+      "enemyPool": [
+        {
+          "id": "en_void_wisp",
+          "weight": 3
+        },
+        {
+          "id": "en_forge_golem",
+          "weight": 3
+        },
+        {
+          "id": "en_mauler",
+          "weight": 3
+        },
+        {
+          "id": "en_stalker",
+          "weight": 3
+        },
+        {
+          "id": "en_cinder",
+          "weight": 2
+        }
+      ],
+      "bosses": {
+        "miniboss": "en_magma_lord",
+        "final": "en_abyss_leviathan"
+      },
+      "events": [
+        "ev_fountain",
+        "ev_cache",
+        "ev_altar",
+        "ev_nest",
+        "ev_terminal"
+      ],
+      "rewards": {
+        "firstClear": {
+          "credits": 10000,
+          "dna": 3500,
+          "rare": 20
+        },
+        "clear": {
+          "credits": 2000,
+          "dna": 700
+        }
+      },
+      "visual": {
+        "background": null,
+        "tile": null,
+        "floorColor": "#050d1f",
+        "gridColor": "#0a1d40"
+      }
+    },
+    {
+      "id": "dg_core",
+      "name": "Cœur du Génome",
+      "description": "Le donjon final : 12 salles, deux mini-boss et le Cœur lui-même.",
+      "difficulty": 10,
+      "difficultyScale": 10.5,
+      "layout": "final12",
+      "unlockedBy": "dg_abyss",
+      "enemyPool": [
+        {
+          "id": "en_void_wisp",
+          "weight": 3
+        },
+        {
+          "id": "en_forge_golem",
+          "weight": 3
+        },
+        {
+          "id": "en_crystal_sentinel",
+          "weight": 3
+        },
+        {
+          "id": "en_stalker",
+          "weight": 3
+        },
+        {
+          "id": "en_shaman",
+          "weight": 2
+        }
+      ],
+      "bosses": {
+        "miniboss": "en_void_sovereign",
+        "miniboss2": "en_abyss_leviathan",
+        "final": "en_genome_core"
+      },
+      "events": [
+        "ev_fountain",
+        "ev_cache",
+        "ev_altar",
+        "ev_nest",
+        "ev_terminal"
+      ],
+      "rewards": {
+        "firstClear": {
+          "credits": 15000,
+          "dna": 5000,
+          "rare": 30
+        },
+        "clear": {
+          "credits": 3000,
+          "dna": 1000
+        }
+      },
+      "visual": {
+        "background": null,
+        "tile": null,
+        "floorColor": "#1a0518",
+        "gridColor": "#3a0c35"
+      }
+    }
   ]
 }

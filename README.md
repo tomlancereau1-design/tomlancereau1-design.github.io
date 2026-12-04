@@ -80,3 +80,9 @@ Le jeu est adapté au tactile (barre de navigation en bas, ressources compactes,
 2. **Sans ordinateur** : le jeu est 100 % statique ; déposez le dossier sur un hébergeur gratuit (GitHub Pages, Netlify Drop, Cloudflare Pages…) et ouvrez le lien (HTTPS) sur le téléphone. Dans ce cas il peut aussi être **installé** (« Ajouter à l'écran d'accueil ») et fonctionne hors connexion grâce à `sw.js`.
 3. La sauvegarde est stockée **dans le navigateur de chaque appareil** : pour passer du PC au téléphone, utilisez Paramètres ⚙ → Exporter / Importer.
 Icônes d'app : `icons/` (remplaçables par les vôtres) ; `manifest.webmanifest` pour le nom et les couleurs.
+
+## Mise à jour — optimisation, équilibrage, mobile
+- **Performances** : réglage « Performances » (Auto / Élevée / Économe) dans les paramètres ; Phaser est mis en pause hors de l'onglet Donjons, 30 FPS et effets réduits sur mobile, portraits dessinés seulement s'ils sont visibles. Le service worker (`sw.js`, cache `genesis-v2`) est en « réseau d'abord » : après une mise à jour sur GitHub Pages, rechargez la page une fois.
+- **Fusion de gènes** : les stats affichées tiennent compte du niveau (avant → après dans l'aperçu de fusion).
+- **Équilibrage** : moins de fragments/gènes/biomasse (butin ×0,4 pour les fragments, 8 fragments par gène, biomasse ÷2, nourrissage 15 biomasse), donjons plus durs (`difficultyScale` de 1 à 10,5 + montée de +50 % au fil des salles, `config.dungeon.roomRamp`). Simulation : `node tools/balance-sim.mjs 3` (variable `GENE_LEVEL`).
+- **Mobile** : caméra de combat qui zoome et suit l'action ; laboratoire de recherche en branches repliables avec filtres.

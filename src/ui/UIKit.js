@@ -1,3 +1,4 @@
+import { mergePassives, passiveLines } from '../creatures/Passives.js';
 /** Petits utilitaires d'interface partagés (échappement HTML, formats, modales, toasts, portraits). */
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -28,11 +29,25 @@ export function costHtml(game, cost = {}, mult = 1) {
 export const portrait = (kind, id, { stage = '', size = 96 } = {}) =>
   `<canvas class="portrait" data-portrait="${kind}" data-id="${esc(id)}" ${stage ? `data-stage="${stage}"` : ''} width="${size}" height="${size}"></canvas>`;
 
-export function statsText(game, stats = {}) {
+/** Multiplicateur d'effet d'un gène selon son niveau (config.genes.levelScale). */
+export const geneScale = (game, level = 1) => 1 + game.data.config.genes.levelScale * (Math.max(1, level) - 1);
+const num = (x) => String(Math.round(x * 10) / 10);
+
+/** Texte des bonus de stats ; `scale` = multiplicateur de niveau du gène (1 = niveau 1). */
+export function statsText(game, stats = {}, scale = 1) {
   return Object.entries(stats).map(([k, m]) => {
     const name = game.data.config.stats.find((s) => s.id === k)?.short || k;
-    return [m.add ? `${m.add > 0 ? '+' : ''}${m.add} ${name}` : '', m.pct ? `${m.pct > 0 ? '+' : ''}${Math.round(m.pct * 100)}% ${name}` : ''].filter(Boolean).join(' ');
+    const add = (m.add || 0) * scale, pct = (m.pct || 0) * scale;
+    return [add ? `${add > 0 ? '+' : ''}${num(add)} ${name}` : '', pct ? `${pct > 0 ? '+' : ''}${Math.round(pct * 100)}% ${name}` : ''].filter(Boolean).join(' ');
   }).join(', ');
+}
+
+/** Effets complets d'une instance de gène (stats + passifs mis à l'échelle de son niveau). */
+export function geneEffectHtml(game, def, level = 1) {
+  const sc = geneScale(game, level), st = Object.fromEntries(Object.values(game.data.statuses).map((s) => [s.id, s.name]));
+  const pl = def.passives ? passiveLines(mergePassives({}, def.passives, sc), st) : [];
+  const bits = [statsText(game, def.stats, sc), def.ability ? '✦ ' + (game.data.skills[def.ability]?.name || def.ability) : '', ...pl].filter(Boolean);
+  return bits.map(esc).join(' · ') || '—';
 }
 
 export function statsTable(game, c) {

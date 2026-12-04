@@ -6,6 +6,7 @@
  *    ralentissement (givre), rage (chevrons), bouclier. Le champ "fx" d'un statut (skills.json) choisit l'aura.
  * Désactivable : Paramètres -> Effets visuels (settings.effects).
  */
+import { Perf } from '../core/Perf.js';
 const hex = (c) => Phaser.Display.Color.HexStringToColor(c).color;
 const MAX_OBJECTS = 160;
 
@@ -17,7 +18,7 @@ export class CombatFx {
 
   /** Objet temporaire animé puis détruit (plafonné pour garder de bonnes performances à x4). */
   spawn(make, tween, duration) {
-    if (this.count >= MAX_OBJECTS) return null;
+    if (this.count >= Perf.maxFx) return null;
     const o = make(); this.count++;
     this.s.tweens.add({ targets: o, ...tween, duration: duration / this.speed(), onComplete: () => { o.destroy(); this.count--; } });
     return o;
@@ -26,6 +27,7 @@ export class CombatFx {
   burst(x, y, color, n = 8, dist = 26, size = 3, dur = 420) {
     if (!this.on) return;
     const c = hex(color);
+    if (Perf.low) n = Math.ceil(n / 2);
     for (let i = 0; i < n; i++) {
       const a = (Math.PI * 2 * i) / n + Math.random() * 0.6, d = dist * (0.5 + Math.random() * 0.7);
       this.spawn(() => this.s.add.circle(x, y, size * (0.6 + Math.random() * 0.8), c).setDepth(900), { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, alpha: 0, scale: 0.3 }, dur);

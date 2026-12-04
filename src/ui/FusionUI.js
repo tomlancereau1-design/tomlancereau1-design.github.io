@@ -1,4 +1,4 @@
-import { esc, statsText, resultToast, toast, costHtml, modal } from './UIKit.js';
+import { esc, statsText, geneEffectHtml, geneScale, resultToast, toast, costHtml, modal } from './UIKit.js';
 import { passiveLines } from '../creatures/Passives.js';
 
 /** Section Fusion : combiner 3 gènes (même niveau, même emplacement) en un gène de niveau +1. */
@@ -21,14 +21,15 @@ export class FusionUI {
   }
 
   done(r) {
-    resultToast(r, `Fusion réussie : niveau ${r.level} !`);
+    resultToast(r, `Fusion réussie : ${r.gene ? this.game.data.genes[r.gene.id].name : 'gène'} niveau ${r.level} !`);
+    if (r.ok && r.gene) toast(`${this.game.data.genes[r.gene.id].name} Niv ${r.level} : ${geneEffectHtml(this.game, this.game.data.genes[r.gene.id], r.level)}`, 'info');
     if (r.ok) for (const x of r.removed) toast(`« ${x.gene} » a été retiré de ${x.creature} pour la fusion. Réinstallez-le dans Génétique.`, 'info');
   }
 
   line(inst) {
     const g = this.game, def = g.data.genes[inst.id], owner = g.genetics.equippedBy(inst.uid), i = this.sel.indexOf(inst.uid);
     return `<div class="gene fusable ${def.rarity} ${i >= 0 ? 'selected' : ''}" data-act="pick" data-uid="${inst.uid}"><div><b>${i === 0 ? '⭐ ' : i > 0 ? `${i + 1}. ` : ''}${esc(def.name)}</b> <small>Niv ${inst.level}/${g.genetics.maxLevel(def)}</small>
-      <br><small>${statsText(g, def.stats) || '—'}</small></div><div>${owner ? `<small class="tag">Sur ${esc(owner.name)}</small>` : '<small class="dim">libre</small>'}</div></div>`;
+      <br><small>${geneEffectHtml(g, def, inst.level)}</small></div><div>${owner ? `<small class="tag">Sur ${esc(owner.name)}</small>` : '<small class="dim">libre</small>'}</div></div>`;
   }
 
   hybridResult(r) {
@@ -78,8 +79,9 @@ export class FusionUI {
     }).join('') || '<p class="empty">Aucun gène.</p>';
     const [base, ...ings] = this.sel, chk = this.sel.length === cfg.count ? g.fusion.canFuse(base, ings) : null;
     const b = base && g.state.getGeneInstance(base), bdef = b && g.data.genes[b.id];
-    const pct = (lv) => Math.round((1 + ls * (lv - 1)) * 100);
-    const summary = b ? `<p>Gène amélioré : <b>${esc(bdef.name)}</b> ${g.genetics.equippedBy(b.uid) ? '(sera retiré de sa créature)' : ''}<br>Niveau ${b.level} → <b>${b.level + 1}</b> · puissance des effets ${pct(b.level)}% → <b>${pct(b.level + 1)}%</b></p>` : '<p class="dim">Cliquez sur des gènes : le <b>premier</b> (⭐) est conservé et gagne un niveau, les autres sont consommés. Un gène équipé sera retiré de sa créature.</p>';
+    const pct = (lv) => Math.round(geneScale(g, lv) * 100);
+    const summary = b ? `<p>Gène amélioré : <b>${esc(bdef.name)}</b> ${g.genetics.equippedBy(b.uid) ? '(sera retiré de sa créature)' : ''}<br>Niveau ${b.level} → <b>${b.level + 1}</b> · puissance des effets ${pct(b.level)}% → <b>${pct(b.level + 1)}%</b></p>
+      <p class="fusion-preview"><small class="dim">Avant</small><br><small>${geneEffectHtml(g, bdef, b.level)}</small><br><small class="ok">Après</small><br><small class="ok">${geneEffectHtml(g, bdef, b.level + 1)}</small></p>` : '<p class="dim">Cliquez sur des gènes : le <b>premier</b> (⭐) est conservé et gagne un niveau, les autres sont consommés. Un gène équipé sera retiré de sa créature.</p>';
     const msg = this.sel.length < cfg.count ? `<small class="dim">${this.sel.length}/${cfg.count} sélectionnés</small>` : chk.ok ? '<small class="ok">✔ Fusion possible</small>' : `<small class="lack">✘ ${esc(chk.reason)}</small>`;
     this.root.innerHTML = `<h1>Fusion</h1>${tabs}<p class="hint">Combinez <b>${cfg.count} gènes</b> ${cfg.sameLevel ? 'de même niveau' : ''}${cfg.sameSlot ? ' et de même emplacement' : ''} pour obtenir <b>un gène de niveau supérieur</b>. Les gènes consommés disparaissent.</p>
       <div class="split fusion"><section class="panel"><h3>⚡ Fusions rapides</h3><p class="hint">${cfg.count} exemplaires identiques de même niveau.</p>${groups}<h3>Mes gènes</h3>${slots}</section>
