@@ -36,7 +36,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 #panel,#wpanel{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:10}
 #panel.open,#wpanel.open{display:flex}
 #hp{position:absolute;left:12px;top:10px;width:150px;pointer-events:none;font-size:11px;color:#e8eaf0}
-#hp b{display:block;height:8px;border-radius:99px;background:#2a1c20;overflow:hidden}
+#hp b{display:none;height:8px;border-radius:99px;background:#2a1c20;overflow:hidden}
 #hp i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff5a5a,#ffb15a);transition:width .15s}
 #hp span{display:block;margin-top:2px;text-shadow:0 0 4px #000}
 #ctl{position:absolute;left:10px;bottom:10px;display:flex;gap:8px;z-index:3}
@@ -104,6 +104,8 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 </div></div>
 <div id="wpanel"><div id="sheet">
   <div style="display:flex;justify-content:space-between;align-items:center"><b>🌍 Monde</b><button class="btn" id="wclose">Fermer</button></div>
+  <h3>Type de génération</h3><div class="grid2" id="wmodes"></div>
+  <p class="hint" id="wmodeHint"></p>
   <h3>Taille du terrain</h3><div id="wsizes"></div>
   <p class="hint" id="wsizeHint"></p>
   <h3>Graine (même graine = même monde)</h3><div class="seedrow"><input id="seed" inputmode="numeric"><button class="btn" id="dice">🎲</button></div>
@@ -1098,7 +1100,7 @@ function fbm(x, y, s, oct) { let v = 0, a = 0.5, n = 0; for (let o = 0; o < oct;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const tick = () => new Promise(r => setTimeout(r, 0));
 
-async function generate(sizeKey, seed, progress = () => {}, empty = false) {
+async function generate(sizeKey, seed, progress = () => {}, empty = false, mode = 'nature') {
   const { w: W, h: H } = SIZES[sizeKey]; newWorld(W, H);
   const id = M.id, rng = mulberry(seed), S = seed | 0;
   if (empty) { for (let x = 0; x < W; x++) for (let y = H - 3; y < H; y++) setCell(y * W + x, id.mur); return { x: W >> 1, y: H - 4, W, H }; }
@@ -1178,6 +1180,28 @@ async function generate(sizeKey, seed, progress = () => {}, empty = false) {
     const i = y * W + x; if (!G.type[i] && G.type[i + W] && G.type[i + W] !== id.eau && G.type[i + W] !== id.lave) { setCell(i, id.champignon); if (rng() < 0.4 && !G.type[i - W]) setCell(i - W, id.champignon); }
   }
 
+  // ---- mode chaotique : poches de TOUS les matériaux, enfouies ou à la surface (réactions inattendues) ----
+  if (mode === 'chaos') {
+    progress(0.9, 'Chaos…'); await tick();
+    const pool = []; for (let m = 1; m < M.n; m++) if (M.list[m].id !== 'mur') pool.push(m);
+    const nUnder = Math.floor(area / 1500) + 8, nSurf = Math.floor(W / 22) + 4;
+    const blob = (cx, cy, r, m, onlyEmpty, minY) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const x = cx + dx, y = cy + dy; if (x < 0 || y < minY || x >= W || y >= H - 3 || dx * dx + dy * dy > r * r + rng() * r) continue;
+      const i = y * W + x; if (onlyEmpty ? !G.type[i] : true) setCell(i, m); } };
+    for (let k = 0; k < nUnder; k++) {
+      const m = pool[Math.floor(rng() * pool.length)], st = T.state[m], r = 2 + Math.floor(rng() * 5);
+      if (st === SOLID || st === POWDER) { blob(Math.floor(rng() * W), Math.floor(base + 8 + rng() * (H - base - 14)), r, m, false, 0); continue; }
+      for (let t = 0; t < 60; t++) { // gaz / liquides / énergie : posés dans une cavité (case vide posée sur un sol)
+        const x = Math.floor(rng() * W), y = Math.floor(base + 10 + rng() * (H - base - 16)), i = y * W + x;
+        if (!G.type[i] && G.type[i + W]) { blob(x, y - (st === 3 || st === 4 ? 0 : 1), r, m, true, 0); break; }
+      }
+    }
+    for (let k = 0; k < nSurf; k++) { // poches en surface : poudres et liquides retombent, les gaz s'envolent
+      const x = 8 + Math.floor(rng() * (W - 16)), m = pool[Math.floor(rng() * pool.length)], r = 2 + Math.floor(rng() * 4);
+      blob(x, surf[x] - r - 1, r, m, true, 0);
+    }
+  }
+
   // ---- point d'apparition : colonne dégagée, à sec, près du centre ----
   progress(0.97, 'Apparition…'); await tick();
   let sx = W >> 1;
@@ -1202,13 +1226,13 @@ const BW = 1.5, BH = 11; // demi-largeur et hauteur de la boîte de collision (e
 const ACTIONS = [['✨', 'Étincelle'], ['⚡', 'Éclair'], ['🔥', 'Flamme'], ['🧪', 'Jet'], ['⛏️', 'Pioche']];
 const P = {
   on: false, x: 0, y: 0, vx: 0, vy: 0, face: 1, ground: false, hp: 100, dead: false, deadT: 0, ragdoll: 0, burn: 0, stun: 0, air: 700,
-  phase: 0, ax: 0, ay: 0, firing: false, tool: 0, spawnX: 0, spawnY: 0, using: 0, msg: '', cool: 0, inLiquid: false,
+  use: true, phase: 0, ax: 0, ay: 0, firing: false, tool: 0, spawnX: 0, spawnY: 0, using: 0, msg: '', cool: 0, inLiquid: false,
 };
 const keys = { left: 0, right: 0, up: 0, use: 0 };
 const CODES = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', Space: 'up', KeyE: 'use', KeyF: 'use' };
 function handleKey(e, down) {
   const k = CODES[e.code]; if (k) { keys[k] = down ? 1 : 0; return true; }
-  const m = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (m) { if (down) P.tool = +m[1] - 1; return true; }
+  const m = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (m) { if (down) { P.tool = +m[1] - 1; P.use = true; } return true; }
   return false;
 }
 const releaseKeys = () => { keys.left = keys.right = keys.up = keys.use = 0; };
@@ -1252,12 +1276,13 @@ function moveY(d) {
   }
 }
 function landed(v) {
-  if (v > 3.6) { hurt((v - 3.4) * 18, 'chute'); if (v > 4.6) startRagdoll(70 + v * 8, 0, 0); }
+  if (v > 4.2) startRagdoll(60 + v * 8, 0, 0); // chute violente : le bonhomme s'effondre
   else if (v > 1.5) spawnFx('debris', P.x, P.y, 1);
 }
 
 // ---- santé ----
-function hurt(n, why) {
+function hurt(n, why) { // le bonhomme est invulnérable : on ne garde que les réactions physiques (poupée, feu, étourdissement)
+  return;
   if (P.dead || n <= 0) return; P.hp -= n;
   if (P.hp <= 0) { P.hp = 0; P.dead = true; P.deadT = 0; P.msg = why === 'feu' ? '🔥 Brûlé' : why === 'chute' ? '💥 Chute fatale' : why === 'noyade' ? '🌊 Noyé' : why === 'choc' ? '⚡ Électrocuté' : why === 'souffle' ? '💣 Explosion' : '💀 Mort'; if (!P.ragdoll) startRagdoll(1e9, 0, -0.5); else P.ragdoll = 1e9; }
 }
@@ -1360,7 +1385,9 @@ function env() {
   if (acid) dmg += 0.5;
   if (fire && !liquidWater) P.burn = Math.max(P.burn, 150);
   if (liquidWater) P.burn = 0;
-  if (P.burn > 0) { P.burn--; dmg += 0.1; if (rf() < 0.4) spawnFx(rf() < 0.5 ? 'smoke' : 'spark', P.x + (rf() - 0.5) * 3, P.y - 3 - rf() * 6, 1); }
+  if (P.burn > 0) { // en feu : il enflamme ce qu'il touche (plantes, bois…)
+    if ((G.tick & 3) === 0) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { if (x < 0 || y < 0 || x >= G.W || y >= G.H) continue; const j = y * G.W + x; if (G.type[j]) G.temp[j] = Math.min(4000, G.temp[j] + 30); }
+    P.burn--; dmg += 0.1; if (rf() < 0.4) spawnFx(rf() < 0.5 ? 'smoke' : 'spark', P.x + (rf() - 0.5) * 3, P.y - 3 - rf() * 6, 1); }
   if (dmg > 0) hurt(dmg, fire || P.burn > 0 ? 'feu' : 'chaleur');
   if (shock && P.stun <= 0) { hurt(7, 'choc'); P.stun = 45; startRagdoll(60, (rf() - 0.5) * 3, -1.5); spawnFx('spark', P.x, P.y - 5, 3); }
   // respiration : tête dans un liquide ou enterrée
@@ -1700,32 +1727,44 @@ function buildPanel() {
   $('close').onclick = () => panel.classList.remove('open');
   panel.onclick = e => { if (e.target === panel) panel.classList.remove('open'); };
 }
-function setTool(t) { state.tool = t; document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.t === t)); }
+function setTool(t) { state.tool = t; P.use = false; refreshModes(); }
+// en mode explorateur : soit le pointeur utilise l'outil du bonhomme (P.use), soit un outil de création (pinceau, gomme…)
+function refreshModes() {
+  document.querySelectorAll('#tools .tool').forEach(b => b.classList.toggle('on', !(P.on && P.use) && b.dataset.t === state.tool));
+  [...$('actions').children].forEach((b, i) => b.classList.toggle('on', P.on && P.use && i === P.tool));
+}
 
 // ---- mondes procéduraux, mode explorateur ----
 function followCam() { // la caméra suit le bonhomme en douceur
+  if (!P.use && state.tool === 'vue') return; // outil Vue : on déplace la caméra soi-même
   CAM.x += (P.x - CAM.vw / 2 - CAM.x) * 0.14; CAM.y += (P.y - 5 - CAM.vh / 2 - CAM.y) * 0.14; clampCam();
 }
 function setExplore(on) {
   P.on = on; P.firing = false; releaseKeys();
-  $('explore').classList.toggle('on', on); $('actions').hidden = !on; $('tools').hidden = on; $('ctl').hidden = !on || !matchMedia('(pointer:coarse)').matches; $('hp').hidden = !on;
-  if (on) { setTool('pinceau'); const x = Math.floor(CAM.x + CAM.vw / 2); spawnPlayer(x, surfaceY(x)); P.ax = x + 10; P.ay = surfaceY(x) - 6; CAM.x = P.x - CAM.vw / 2; CAM.y = P.y - CAM.vh / 2; clampCam(); }
+  $('explore').classList.toggle('on', on); $('actions').hidden = !on; $('ctl').hidden = !on || !matchMedia('(pointer:coarse)').matches; $('hp').hidden = !on;
+  if (on) { setTool('pinceau'); P.use = true; refreshModes(); const x = Math.floor(CAM.x + CAM.vw / 2); spawnPlayer(x, surfaceY(x)); P.ax = x + 10; P.ay = surfaceY(x) - 6; CAM.x = P.x - CAM.vw / 2; CAM.y = P.y - CAM.vh / 2; clampCam(); }
 }
 function updateHp() {
   if (!P.on) return;
-  $('hp').querySelector('i').style.width = P.hp + '%'; $('hp').querySelector('span').textContent = P.dead ? P.msg + ' — réapparition…' : P.burn > 0 ? '🔥 en feu' : P.air < 500 ? '🫧 manque d\'air' : '';
-  [...$('actions').children].forEach((b, i) => b.classList.toggle('on', i === P.tool));
+  $('hp').querySelector('span').textContent = P.burn > 0 ? '🔥 en feu' : P.stun > 0 ? '⚡ électrisé' : P.ragdoll > 0 ? '💫 déséquilibré' : P.air < 500 ? '🫧 manque d\'air' : '';
+  refreshModes();
 }
 function buildWorldUI() {
-  let size = 'moyenne'; const panel = $('wpanel'), hint = $('wsizeHint'), msg = t => { $('wmsg').textContent = t; };
+  let size = 'moyenne', mode = 'nature'; const panel = $('wpanel'), hint = $('wsizeHint'), msg = t => { $('wmsg').textContent = t; };
   const showHint = () => { const s = SIZES[size]; hint.textContent = `${(s.w * s.h).toLocaleString('fr')} cellules au total. Seule la zone proche de la caméra est simulée.`; };
   for (const [k, s] of Object.entries(SIZES)) {
     const b = document.createElement('button'); b.className = 'btn' + (k === size ? ' on' : ''); b.dataset.k = k; b.innerHTML = `${s.label}<br><small>${s.w}×${s.h}</small>`;
     b.onclick = () => { size = k; document.querySelectorAll('#wsizes .btn').forEach(x => x.classList.toggle('on', x === b)); showHint(); }; $('wsizes').appendChild(b);
   }
+  const MODES = { nature: ['🌿 Naturelle', 'Terrain réaliste : roches, terre, eau, lave et minerais à leur place. Pas de surprise.'], chaos: ['🎲 Chaotique', 'Comme le naturel, mais avec des poches de tous les matériaux disséminées (acide, nitro, sodium, uranium, trous noirs…) : réactions inattendues garanties.'] };
+  for (const [k, [label]] of Object.entries(MODES)) {
+    const b = document.createElement('button'); b.className = 'btn' + (k === mode ? ' on' : ''); b.textContent = label;
+    b.onclick = () => { mode = k; document.querySelectorAll('#wmodes .btn').forEach(x => x.classList.toggle('on', x === b)); $('wmodeHint').textContent = MODES[k][1]; }; $('wmodes').appendChild(b);
+  }
+  $('wmodeHint').textContent = MODES[mode][1];
   showHint(); $('seed').value = randomSeed(); $('dice').onclick = () => { $('seed').value = randomSeed(); };
   ACTIONS.forEach(([ic, name], i) => {
-    const b = document.createElement('button'); b.className = 'tool'; b.innerHTML = `<span>${ic}</span><small>${name}</small>`; b.onclick = () => { P.tool = i; updateHp(); }; $('actions').appendChild(b);
+    const b = document.createElement('button'); b.className = 'tool'; b.innerHTML = `<span>${ic}</span><small>${name}</small>`; b.onclick = () => { P.tool = i; P.use = true; refreshModes(); }; $('actions').appendChild(b);
   });
   for (const [id, key] of [['kl', 'left'], ['kr', 'right'], ['ku', 'up']]) {
     const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); setKey(key, 1); });
@@ -1738,7 +1777,7 @@ function buildWorldUI() {
     clearFx(); paused = true;
     try {
       msg('Génération…'); await new Promise(r => setTimeout(r, 30));
-      const r = await generate(size, seed, (f, t) => msg(`${t} ${Math.round(f * 100)} %`), empty);
+      const r = await generate(size, seed, (f, t) => msg(`${t} ${Math.round(f * 100)} %`), empty, mode);
       WORLD.on = true; CAM.base = CAM.cs = matchMedia('(pointer:coarse)').matches ? 3 : 4; CAM.x = CAM.y = 0; setupView(true);
       centerCam(r.x, r.y - 8); panel.classList.remove('open');
       if (!empty) { setExplore(true); spawnPlayer(r.x, r.y); P.ax = r.x + 12; P.ay = r.y - 6; followCam(); }
@@ -1768,14 +1807,15 @@ const pinchState = () => { const [a, b] = [...ptrs.values()]; return { d: Math.h
 fxc.addEventListener('pointerdown', e => {
   fxc.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 2) { down = false; panning = false; P.firing = false; pinch = pinchState(); return; } // deux doigts : pincer pour zoomer / déplacer
-  if (P.on && e.button === 0) { [P.ax, P.ay] = pos(e); P.firing = true; return; } // mode explorateur : le pointeur vise et utilise l'outil du bonhomme
+  if (P.on) [P.ax, P.ay] = pos(e);
+  if (P.on && P.use && e.button === 0) { P.firing = true; return; } // mode explorateur : le pointeur vise et utilise l'outil du bonhomme
   if (e.button === 1 || e.button === 2 || state.tool === 'vue') { panning = true; return; }
   down = true; [cx, cy] = pos(e); px = cx; py = cy; applyTool(cx, cy, px, py, window.selectMaterial); if (state.tool === 'pipette') down = false;
 });
 fxc.addEventListener('pointermove', e => {
   const p = ptrs.get(e.pointerId), ox = p ? p.x : e.clientX, oy = p ? p.y : e.clientY; if (p) { p.x = e.clientX; p.y = e.clientY; }
-  if (pinch && ptrs.size >= 2) { const n = pinchState(); zoomAt(n.x, n.y, n.d / pinch.d); if (!P.on) panBy(n.x - pinch.x, n.y - pinch.y); pinch = n; return; }
-  if (P.on) { [P.ax, P.ay] = pos(e); return; }
+  if (pinch && ptrs.size >= 2) { const n = pinchState(); zoomAt(n.x, n.y, n.d / pinch.d); if (!P.on || !P.use) panBy(n.x - pinch.x, n.y - pinch.y); pinch = n; return; }
+  if (P.on) { [P.ax, P.ay] = pos(e); if (P.use) return; }
   if (panning) { panBy(e.clientX - ox, e.clientY - oy); return; }
   if (down) [cx, cy] = pos(e);
 });

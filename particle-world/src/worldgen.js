@@ -1,6 +1,6 @@
 // worldgen.js — génération procédurale de mondes (bruit de valeur fractal, graine reproductible).
 // Relief + biomes (plaine, désert, neige), grottes et tunnels, lacs, lave profonde, minerais, arbres, cactus, champignons.
-import { M, newWorld, G, setCell } from './world.js';
+import { M, T, newWorld, G, setCell, SOLID, POWDER } from './world.js';
 
 export const SIZES = {
   petite: { w: 384, h: 216, label: 'Petite' }, moyenne: { w: 768, h: 432, label: 'Moyenne' },
@@ -19,7 +19,7 @@ function fbm(x, y, s, oct) { let v = 0, a = 0.5, n = 0; for (let o = 0; o < oct;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const tick = () => new Promise(r => setTimeout(r, 0));
 
-export async function generate(sizeKey, seed, progress = () => {}, empty = false) {
+export async function generate(sizeKey, seed, progress = () => {}, empty = false, mode = 'nature') {
   const { w: W, h: H } = SIZES[sizeKey]; newWorld(W, H);
   const id = M.id, rng = mulberry(seed), S = seed | 0;
   if (empty) { for (let x = 0; x < W; x++) for (let y = H - 3; y < H; y++) setCell(y * W + x, id.mur); return { x: W >> 1, y: H - 4, W, H }; }
@@ -97,6 +97,28 @@ export async function generate(sizeKey, seed, progress = () => {}, empty = false
   for (let k = 0; k < tries; k++) {
     const x = Math.floor(rng() * W), y = Math.floor(base + 40 + rng() * (lavaY - base - 40)); if (y < 1 || y >= H - 4) continue;
     const i = y * W + x; if (!G.type[i] && G.type[i + W] && G.type[i + W] !== id.eau && G.type[i + W] !== id.lave) { setCell(i, id.champignon); if (rng() < 0.4 && !G.type[i - W]) setCell(i - W, id.champignon); }
+  }
+
+  // ---- mode chaotique : poches de TOUS les matériaux, enfouies ou à la surface (réactions inattendues) ----
+  if (mode === 'chaos') {
+    progress(0.9, 'Chaos…'); await tick();
+    const pool = []; for (let m = 1; m < M.n; m++) if (M.list[m].id !== 'mur') pool.push(m);
+    const nUnder = Math.floor(area / 1500) + 8, nSurf = Math.floor(W / 22) + 4;
+    const blob = (cx, cy, r, m, onlyEmpty, minY) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const x = cx + dx, y = cy + dy; if (x < 0 || y < minY || x >= W || y >= H - 3 || dx * dx + dy * dy > r * r + rng() * r) continue;
+      const i = y * W + x; if (onlyEmpty ? !G.type[i] : true) setCell(i, m); } };
+    for (let k = 0; k < nUnder; k++) {
+      const m = pool[Math.floor(rng() * pool.length)], st = T.state[m], r = 2 + Math.floor(rng() * 5);
+      if (st === SOLID || st === POWDER) { blob(Math.floor(rng() * W), Math.floor(base + 8 + rng() * (H - base - 14)), r, m, false, 0); continue; }
+      for (let t = 0; t < 60; t++) { // gaz / liquides / énergie : posés dans une cavité (case vide posée sur un sol)
+        const x = Math.floor(rng() * W), y = Math.floor(base + 10 + rng() * (H - base - 16)), i = y * W + x;
+        if (!G.type[i] && G.type[i + W]) { blob(x, y - (st === 3 || st === 4 ? 0 : 1), r, m, true, 0); break; }
+      }
+    }
+    for (let k = 0; k < nSurf; k++) { // poches en surface : poudres et liquides retombent, les gaz s'envolent
+      const x = 8 + Math.floor(rng() * (W - 16)), m = pool[Math.floor(rng() * pool.length)], r = 2 + Math.floor(rng() * 4);
+      blob(x, surf[x] - r - 1, r, m, true, 0);
+    }
   }
 
   // ---- point d'apparition : colonne dégagée, à sec, près du centre ----

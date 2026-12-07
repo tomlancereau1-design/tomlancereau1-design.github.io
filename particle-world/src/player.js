@@ -8,13 +8,13 @@ const BW = 1.5, BH = 11; // demi-largeur et hauteur de la boîte de collision (e
 export const ACTIONS = [['✨', 'Étincelle'], ['⚡', 'Éclair'], ['🔥', 'Flamme'], ['🧪', 'Jet'], ['⛏️', 'Pioche']];
 export const P = {
   on: false, x: 0, y: 0, vx: 0, vy: 0, face: 1, ground: false, hp: 100, dead: false, deadT: 0, ragdoll: 0, burn: 0, stun: 0, air: 700,
-  phase: 0, ax: 0, ay: 0, firing: false, tool: 0, spawnX: 0, spawnY: 0, using: 0, msg: '', cool: 0, inLiquid: false,
+  use: true, phase: 0, ax: 0, ay: 0, firing: false, tool: 0, spawnX: 0, spawnY: 0, using: 0, msg: '', cool: 0, inLiquid: false,
 };
 const keys = { left: 0, right: 0, up: 0, use: 0 };
 const CODES = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', Space: 'up', KeyE: 'use', KeyF: 'use' };
 export function handleKey(e, down) {
   const k = CODES[e.code]; if (k) { keys[k] = down ? 1 : 0; return true; }
-  const m = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (m) { if (down) P.tool = +m[1] - 1; return true; }
+  const m = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (m) { if (down) { P.tool = +m[1] - 1; P.use = true; } return true; }
   return false;
 }
 export const releaseKeys = () => { keys.left = keys.right = keys.up = keys.use = 0; };
@@ -58,12 +58,13 @@ function moveY(d) {
   }
 }
 function landed(v) {
-  if (v > 3.6) { hurt((v - 3.4) * 18, 'chute'); if (v > 4.6) startRagdoll(70 + v * 8, 0, 0); }
+  if (v > 4.2) startRagdoll(60 + v * 8, 0, 0); // chute violente : le bonhomme s'effondre
   else if (v > 1.5) spawnFx('debris', P.x, P.y, 1);
 }
 
 // ---- santé ----
-export function hurt(n, why) {
+export function hurt(n, why) { // le bonhomme est invulnérable : on ne garde que les réactions physiques (poupée, feu, étourdissement)
+  return;
   if (P.dead || n <= 0) return; P.hp -= n;
   if (P.hp <= 0) { P.hp = 0; P.dead = true; P.deadT = 0; P.msg = why === 'feu' ? '🔥 Brûlé' : why === 'chute' ? '💥 Chute fatale' : why === 'noyade' ? '🌊 Noyé' : why === 'choc' ? '⚡ Électrocuté' : why === 'souffle' ? '💣 Explosion' : '💀 Mort'; if (!P.ragdoll) startRagdoll(1e9, 0, -0.5); else P.ragdoll = 1e9; }
 }
@@ -166,7 +167,9 @@ function env() {
   if (acid) dmg += 0.5;
   if (fire && !liquidWater) P.burn = Math.max(P.burn, 150);
   if (liquidWater) P.burn = 0;
-  if (P.burn > 0) { P.burn--; dmg += 0.1; if (rf() < 0.4) spawnFx(rf() < 0.5 ? 'smoke' : 'spark', P.x + (rf() - 0.5) * 3, P.y - 3 - rf() * 6, 1); }
+  if (P.burn > 0) { // en feu : il enflamme ce qu'il touche (plantes, bois…)
+    if ((G.tick & 3) === 0) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { if (x < 0 || y < 0 || x >= G.W || y >= G.H) continue; const j = y * G.W + x; if (G.type[j]) G.temp[j] = Math.min(4000, G.temp[j] + 30); }
+    P.burn--; dmg += 0.1; if (rf() < 0.4) spawnFx(rf() < 0.5 ? 'smoke' : 'spark', P.x + (rf() - 0.5) * 3, P.y - 3 - rf() * 6, 1); }
   if (dmg > 0) hurt(dmg, fire || P.burn > 0 ? 'feu' : 'chaleur');
   if (shock && P.stun <= 0) { hurt(7, 'choc'); P.stun = 45; startRagdoll(60, (rf() - 0.5) * 3, -1.5); spawnFx('spark', P.x, P.y - 5, 3); }
   // respiration : tête dans un liquide ou enterrée

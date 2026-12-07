@@ -138,32 +138,44 @@ function buildPanel() {
   $('close').onclick = () => panel.classList.remove('open');
   panel.onclick = e => { if (e.target === panel) panel.classList.remove('open'); };
 }
-function setTool(t) { state.tool = t; document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.t === t)); }
+function setTool(t) { state.tool = t; P.use = false; refreshModes(); }
+// en mode explorateur : soit le pointeur utilise l'outil du bonhomme (P.use), soit un outil de création (pinceau, gomme…)
+function refreshModes() {
+  document.querySelectorAll('#tools .tool').forEach(b => b.classList.toggle('on', !(P.on && P.use) && b.dataset.t === state.tool));
+  [...$('actions').children].forEach((b, i) => b.classList.toggle('on', P.on && P.use && i === P.tool));
+}
 
 // ---- mondes procéduraux, mode explorateur ----
 function followCam() { // la caméra suit le bonhomme en douceur
+  if (!P.use && state.tool === 'vue') return; // outil Vue : on déplace la caméra soi-même
   CAM.x += (P.x - CAM.vw / 2 - CAM.x) * 0.14; CAM.y += (P.y - 5 - CAM.vh / 2 - CAM.y) * 0.14; clampCam();
 }
 function setExplore(on) {
   P.on = on; P.firing = false; releaseKeys();
-  $('explore').classList.toggle('on', on); $('actions').hidden = !on; $('tools').hidden = on; $('ctl').hidden = !on || !matchMedia('(pointer:coarse)').matches; $('hp').hidden = !on;
-  if (on) { setTool('pinceau'); const x = Math.floor(CAM.x + CAM.vw / 2); spawnPlayer(x, surfaceY(x)); P.ax = x + 10; P.ay = surfaceY(x) - 6; CAM.x = P.x - CAM.vw / 2; CAM.y = P.y - CAM.vh / 2; clampCam(); }
+  $('explore').classList.toggle('on', on); $('actions').hidden = !on; $('ctl').hidden = !on || !matchMedia('(pointer:coarse)').matches; $('hp').hidden = !on;
+  if (on) { setTool('pinceau'); P.use = true; refreshModes(); const x = Math.floor(CAM.x + CAM.vw / 2); spawnPlayer(x, surfaceY(x)); P.ax = x + 10; P.ay = surfaceY(x) - 6; CAM.x = P.x - CAM.vw / 2; CAM.y = P.y - CAM.vh / 2; clampCam(); }
 }
 function updateHp() {
   if (!P.on) return;
-  $('hp').querySelector('i').style.width = P.hp + '%'; $('hp').querySelector('span').textContent = P.dead ? P.msg + ' — réapparition…' : P.burn > 0 ? '🔥 en feu' : P.air < 500 ? '🫧 manque d\'air' : '';
-  [...$('actions').children].forEach((b, i) => b.classList.toggle('on', i === P.tool));
+  $('hp').querySelector('span').textContent = P.burn > 0 ? '🔥 en feu' : P.stun > 0 ? '⚡ électrisé' : P.ragdoll > 0 ? '💫 déséquilibré' : P.air < 500 ? '🫧 manque d\'air' : '';
+  refreshModes();
 }
 function buildWorldUI() {
-  let size = 'moyenne'; const panel = $('wpanel'), hint = $('wsizeHint'), msg = t => { $('wmsg').textContent = t; };
+  let size = 'moyenne', mode = 'nature'; const panel = $('wpanel'), hint = $('wsizeHint'), msg = t => { $('wmsg').textContent = t; };
   const showHint = () => { const s = SIZES[size]; hint.textContent = `${(s.w * s.h).toLocaleString('fr')} cellules au total. Seule la zone proche de la caméra est simulée.`; };
   for (const [k, s] of Object.entries(SIZES)) {
     const b = document.createElement('button'); b.className = 'btn' + (k === size ? ' on' : ''); b.dataset.k = k; b.innerHTML = `${s.label}<br><small>${s.w}×${s.h}</small>`;
     b.onclick = () => { size = k; document.querySelectorAll('#wsizes .btn').forEach(x => x.classList.toggle('on', x === b)); showHint(); }; $('wsizes').appendChild(b);
   }
+  const MODES = { nature: ['🌿 Naturelle', 'Terrain réaliste : roches, terre, eau, lave et minerais à leur place. Pas de surprise.'], chaos: ['🎲 Chaotique', 'Comme le naturel, mais avec des poches de tous les matériaux disséminées (acide, nitro, sodium, uranium, trous noirs…) : réactions inattendues garanties.'] };
+  for (const [k, [label]] of Object.entries(MODES)) {
+    const b = document.createElement('button'); b.className = 'btn' + (k === mode ? ' on' : ''); b.textContent = label;
+    b.onclick = () => { mode = k; document.querySelectorAll('#wmodes .btn').forEach(x => x.classList.toggle('on', x === b)); $('wmodeHint').textContent = MODES[k][1]; }; $('wmodes').appendChild(b);
+  }
+  $('wmodeHint').textContent = MODES[mode][1];
   showHint(); $('seed').value = randomSeed(); $('dice').onclick = () => { $('seed').value = randomSeed(); };
   ACTIONS.forEach(([ic, name], i) => {
-    const b = document.createElement('button'); b.className = 'tool'; b.innerHTML = `<span>${ic}</span><small>${name}</small>`; b.onclick = () => { P.tool = i; updateHp(); }; $('actions').appendChild(b);
+    const b = document.createElement('button'); b.className = 'tool'; b.innerHTML = `<span>${ic}</span><small>${name}</small>`; b.onclick = () => { P.tool = i; P.use = true; refreshModes(); }; $('actions').appendChild(b);
   });
   for (const [id, key] of [['kl', 'left'], ['kr', 'right'], ['ku', 'up']]) {
     const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); setKey(key, 1); });
@@ -176,7 +188,7 @@ function buildWorldUI() {
     clearFx(); paused = true;
     try {
       msg('Génération…'); await new Promise(r => setTimeout(r, 30));
-      const r = await generate(size, seed, (f, t) => msg(`${t} ${Math.round(f * 100)} %`), empty);
+      const r = await generate(size, seed, (f, t) => msg(`${t} ${Math.round(f * 100)} %`), empty, mode);
       WORLD.on = true; CAM.base = CAM.cs = matchMedia('(pointer:coarse)').matches ? 3 : 4; CAM.x = CAM.y = 0; setupView(true);
       centerCam(r.x, r.y - 8); panel.classList.remove('open');
       if (!empty) { setExplore(true); spawnPlayer(r.x, r.y); P.ax = r.x + 12; P.ay = r.y - 6; followCam(); }
@@ -206,14 +218,15 @@ const pinchState = () => { const [a, b] = [...ptrs.values()]; return { d: Math.h
 fxc.addEventListener('pointerdown', e => {
   fxc.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 2) { down = false; panning = false; P.firing = false; pinch = pinchState(); return; } // deux doigts : pincer pour zoomer / déplacer
-  if (P.on && e.button === 0) { [P.ax, P.ay] = pos(e); P.firing = true; return; } // mode explorateur : le pointeur vise et utilise l'outil du bonhomme
+  if (P.on) [P.ax, P.ay] = pos(e);
+  if (P.on && P.use && e.button === 0) { P.firing = true; return; } // mode explorateur : le pointeur vise et utilise l'outil du bonhomme
   if (e.button === 1 || e.button === 2 || state.tool === 'vue') { panning = true; return; }
   down = true; [cx, cy] = pos(e); px = cx; py = cy; applyTool(cx, cy, px, py, window.selectMaterial); if (state.tool === 'pipette') down = false;
 });
 fxc.addEventListener('pointermove', e => {
   const p = ptrs.get(e.pointerId), ox = p ? p.x : e.clientX, oy = p ? p.y : e.clientY; if (p) { p.x = e.clientX; p.y = e.clientY; }
-  if (pinch && ptrs.size >= 2) { const n = pinchState(); zoomAt(n.x, n.y, n.d / pinch.d); if (!P.on) panBy(n.x - pinch.x, n.y - pinch.y); pinch = n; return; }
-  if (P.on) { [P.ax, P.ay] = pos(e); return; }
+  if (pinch && ptrs.size >= 2) { const n = pinchState(); zoomAt(n.x, n.y, n.d / pinch.d); if (!P.on || !P.use) panBy(n.x - pinch.x, n.y - pinch.y); pinch = n; return; }
+  if (P.on) { [P.ax, P.ay] = pos(e); if (P.use) return; }
   if (panning) { panBy(e.clientX - ox, e.clientY - oy); return; }
   if (down) [cx, cy] = pos(e);
 });

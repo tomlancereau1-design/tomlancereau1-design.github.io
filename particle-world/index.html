@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<link rel="icon" type="image/png" href="particle_world_icon.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Particle World</title>
@@ -37,7 +36,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 #panel,#wpanel{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:10}
 #panel.open,#wpanel.open{display:flex}
 #hp{position:absolute;left:12px;top:10px;width:150px;pointer-events:none;font-size:11px;color:#e8eaf0}
-#hp b{display:block;height:8px;border-radius:99px;background:#2a1c20;overflow:hidden}
+#hp b{display:none;height:8px;border-radius:99px;background:#2a1c20;overflow:hidden}
 #hp i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff5a5a,#ffb15a);transition:width .15s}
 #hp span{display:block;margin-top:2px;text-shadow:0 0 4px #000}
 #ctl{position:absolute;left:10px;bottom:10px;display:flex;gap:8px;z-index:3}
@@ -105,6 +104,8 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 </div></div>
 <div id="wpanel"><div id="sheet">
   <div style="display:flex;justify-content:space-between;align-items:center"><b>🌍 Monde</b><button class="btn" id="wclose">Fermer</button></div>
+  <h3>Type de génération</h3><div class="grid2" id="wmodes"></div>
+  <p class="hint" id="wmodeHint"></p>
   <h3>Taille du terrain</h3><div id="wsizes"></div>
   <p class="hint" id="wsizeHint"></p>
   <h3>Graine (même graine = même monde)</h3><div class="seedrow"><input id="seed" inputmode="numeric"><button class="btn" id="dice">🎲</button></div>

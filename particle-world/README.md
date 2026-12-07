@@ -41,3 +41,8 @@ Molette (zoom sur le curseur), boutons − / 🔍 ×1 / +, pincement à deux doi
 - **Caméra / simulation par région** : la grille est indépendante de l'écran ; seule la zone autour de la caméra est simulée et dessinée (budget lié au réglage de réalisme). Zoom molette / pincement / boutons.
 - **🧍 Explorer** (`src/player.js`) : bonhomme fil de fer. ZQSD ou flèches, Espace/↑ saut, clic (ou E) pour utiliser l'outil visé, 1–5 pour changer (étincelle, éclair, flamme, jet du matériau choisi, pioche). Physique : collisions, marche sur les pentes, nage, dégâts de chute, poupée de chiffon (Verlet) sur chute/explosion/choc électrique, feu, lave, acide, noyade, écrasement ; réapparition après la mort. Boutons tactiles sur mobile.
 - Sauvegardes : les mondes sont enregistrés avec leur taille ; les très grands mondes passent par « Exporter » (fichier).
+
+## v4.1
+- Le bonhomme est invulnérable : il réagit (poupée de chiffon, feu, étourdissement électrique, manque d'air) sans mourir.
+- Génération **🌿 Naturelle** (roches, eau, lave, minerais à leur place) ou **🎲 Chaotique** (poches de tous les matériaux disséminées).
+- En exploration, tous les outils de création restent disponibles : choisir un outil de la rangée (pinceau, gomme, chaleur…) bascule le pointeur en création ; choisir un outil du bonhomme (✨⚡🔥🧪⛏️ ou touches 1–5) le rend au bonhomme. La touche E utilise toujours l'outil du bonhomme.
