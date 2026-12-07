@@ -196,7 +196,7 @@ var last=performance.now(),acc=0;
 function loop(t){acc+=Math.min(50,t-last);last=t;
 while(acc>=16.667){if(!over){step();step();step();check();if(cool>0)cool--;if(comboT>0)comboT--}upd();acc-=16.667}
 draw();requestAnimationFrame(loop)}
-var SB_URL='',SB_KEY=''; /* à remplir avec les infos Supabase */
+var SB_URL='https://pzaxgimbvztmhnecbzkp.supabase.co/rest/v1/',SB_KEY='sb_publishable_4Ityn4soX0fCHmu4Je9E4A_Mx60OO93'; /* à remplir avec les infos Supabase */
 SB_URL=SB_URL.trim().replace(/\/+$/,'');SB_KEY=SB_KEY.trim();
 function hd(h){h.apikey=SB_KEY;if(/^eyJ/.test(SB_KEY))h.Authorization='Bearer '+SB_KEY;return h}
 var $=function(i){return document.getElementById(i)},pid,nick;
