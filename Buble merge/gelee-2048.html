@@ -97,16 +97,16 @@ var i,j,a,b,n=balls.length,K,pen;
 for(i=0;i<n;i++){a=balls[i];a.c=[];a.mp=0;a.vy+=G;a.vx*=.996;a.vy*=.996;a.x+=a.vx;a.y+=a.vy;a.age++;
 K=G/(.24*a.r);
 pen=a.y+a.r-H;
-if(pen>0){if(a.vy>1.5)a.ev-=a.vy*.012;if(a.vy>3)thud(a);a.vy-=pen*K*(1+3*pen/(.3*a.r));a.vy*=.88;a.vx*=.94;
-if(pen>.3*a.r){a.y=H-.7*a.r;if(a.vy>0)a.vy*=-.1}
+if(pen>0){if(a.vy>1.5)a.ev-=a.vy*.012;if(a.vy>3)thud(a);a.vy-=pen*K;a.vy*=.88;a.vx*=.94;
+if(pen>.45*a.r){a.y=H-.55*a.r;if(a.vy>0)a.vy*=-.1}
 a.c.push({nx:0,ny:1,d:H-a.y})}
 pen=a.r-a.x;
 if(pen>0){if(a.vx<-1.5)a.ev+=-a.vx*.012;a.vx+=pen*K;a.vx*=.88;a.vy*=.97;
-if(pen>.3*a.r){a.x=.7*a.r;if(a.vx<0)a.vx*=-.1}
+if(pen>.45*a.r){a.x=.55*a.r;if(a.vx<0)a.vx*=-.1}
 a.c.push({nx:-1,ny:0,d:a.x})}
 pen=a.x+a.r-W;
 if(pen>0){if(a.vx>1.5)a.ev+=a.vx*.012;a.vx-=pen*K;a.vx*=.88;a.vy*=.97;
-if(pen>.3*a.r){a.x=W-.7*a.r;if(a.vx>0)a.vx*=-.1}
+if(pen>.45*a.r){a.x=W-.55*a.r;if(a.vx>0)a.vx*=-.1}
 a.c.push({nx:1,ny:0,d:W-a.x})}
 a.ev+=-.015*a.e-.025*a.ev;a.e+=a.ev;clampE(a)}
 var merges=[];
@@ -115,12 +115,12 @@ var dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy,rr=a.r+b.r;
 if(d2<rr*rr&&d2>0.0001){
 var d=Math.sqrt(d2),nx=dx/d,ny=dy/d,ov=rr-d;
 var ma=a.r*a.r,mb=b.r*b.r,t=ma+mb,fa=mb/t,fb=ma/t;
-var lim=.26*Math.min(a.r,b.r);
+var lim=.4*Math.min(a.r,b.r);
 if(ov>lim){var ex=ov-lim;a.x-=nx*ex*fa;a.y-=ny*ex*fa;b.x+=nx*ex*fb;b.y+=ny*ex*fb}
 if(a.l===b.l){a.vx+=nx*.02*fa;a.vy+=ny*.02*fa;b.vx-=nx*.02*fb;b.vy-=ny*.02*fb}
 if(a.l===b.l&&ov>.01*Math.min(a.r,b.r)){var key=a.id+'_'+b.id,en=pm[key];if(!en)en=pm[key]={a:a,b:b,t:0,u:0};en.u=1;en.t++;var pg=Math.min(1,en.t/T);a.mp=Math.max(a.mp,pg);b.mp=Math.max(b.mp,pg);a.vx+=nx*.01*pg*fa;a.vy+=ny*.01*pg*fa;b.vx-=nx*.01*pg*fb;b.vy-=ny*.01*pg*fb;a.ev+=(Math.random()-.5)*.014*pg;b.ev+=(Math.random()-.5)*.014*pg}
 var rvx=b.vx-a.vx,rvy=b.vy-a.vy,vn=rvx*nx+rvy*ny,tx=rvx-vn*nx,ty=rvy-vn*ny;
-var sp=.05*ov*(1+3*ov/lim);
+var sp=.05*ov;
 a.vx-=nx*sp*fa;a.vy-=ny*sp*fa;b.vx+=nx*sp*fb;b.vy+=ny*sp*fb;
 a.vx+=nx*vn*.15*fa+tx*.08*fa;a.vy+=ny*vn*.15*fa+ty*.08*fa;
 b.vx-=nx*vn*.15*fb+tx*.08*fb;b.vy-=ny*vn*.15*fb+ty*.08*fb;
@@ -151,13 +151,13 @@ function blob(b,alpha){
 var r=b.r,h=HUE[b.l],pts=[],cl=[],k,i,e=b.e+Math.max(-.1,Math.min(.18,b.vy*.012));
 var mpp=b.mp||0,rp=Math.min(.07,Math.abs(b.ev||0)*1.6+mpp*.025),ph=performance.now()/90;
 for(k=0;k<KP;k++){var th=k/KP*6.2832,rw=1+rp*(Math.sin(th*3+ph*(1+mpp*2))+.6*Math.sin(th*5-ph*1.3));pts.push([Math.cos(th)*r*rw*(1-e),Math.sin(th)*r*rw*(1+e)]);cl.push(0)}
-function clampAll(){for(var c=0;c<b.c.length;c++){var q=b.c[c],d=Math.max(q.d,r*.68);
+function clampAll(){for(var c=0;c<b.c.length;c++){var q=b.c[c],d=Math.max(q.d,r*.5);
 for(k=0;k<KP;k++){var p=pts[k],pr=p[0]*q.nx+p[1]*q.ny;if(pr>d){var f=d/pr;p[0]*=f;p[1]*=f;cl[k]=1}}}}
 if(b.c.length){clampAll();
 var ar=0;for(k=0;k<KP;k++){var p1=pts[k],p2=pts[(k+1)%KP];ar+=p1[0]*p2[1]-p2[0]*p1[1]}
 ar=Math.abs(ar)/2;var s=Math.min(1.45,Math.sqrt(3.1416*r*r/ar));
 if(s>1){for(k=0;k<KP;k++)if(!cl[k]){pts[k][0]*=s;pts[k][1]*=s}clampAll()}}
-for(k=0;k<KP;k++){var pl=Math.hypot(pts[k][0],pts[k][1]),mn=r*.55;if(pl<mn){pts[k][0]*=mn/pl;pts[k][1]*=mn/pl}}
+for(k=0;k<KP;k++){var pl=Math.hypot(pts[k][0],pts[k][1]),mn=r*.5;if(pl<mn){pts[k][0]*=mn/pl;pts[k][1]*=mn/pl}}
 var top=0,left=0;for(k=0;k<KP;k++){if(pts[k][1]<top)top=pts[k][1];if(pts[k][0]<left)left=pts[k][0]}
 ctx.save();ctx.globalAlpha=alpha||1;ctx.translate(b.x,b.y);
 ctx.beginPath();
