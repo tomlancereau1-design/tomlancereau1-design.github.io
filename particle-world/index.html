@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Particle World</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#0b0d12;color:#e8eaf0;font-family:system-ui,-apple-system,sans-serif;overflow:hidden;overscroll-behavior:none}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:6px;position:relative}
+#world{position:relative;border-radius:6px;overflow:hidden;background:#101218}
+#world canvas{position:absolute;left:0;top:0;display:block}
+#cv{image-rendering:pixelated}
+#glow{mix-blend-mode:screen;pointer-events:none;opacity:.85}
+#fx{touch-action:none;cursor:crosshair}
+#hud{position:absolute;right:12px;top:10px;font-size:11px;color:#c3cae0;pointer-events:none;background:#0b0d12bb;padding:2px 8px;border-radius:999px}
+#bar{padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:#151823;border-top:1px solid #262b3b;display:flex;flex-direction:column;gap:6px}
+.row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:center}
+.row::-webkit-scrollbar{display:none}
+button{font-family:inherit;color:inherit;cursor:pointer}
+.tab{flex:0 0 auto;padding:5px 11px;border-radius:999px;border:0;background:transparent;font-size:13px;color:#9aa3bd}
+.tab.on{background:#2c3350;color:#fff}
+.chip{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:10px;border:2px solid transparent;background:#202538;font-size:14px}
+.chip.on{border-color:#fff;background:#2c3350}
+.sw{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px #0006}
+.tool{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 9px;border-radius:10px;border:2px solid transparent;background:#202538;font-size:18px;line-height:1.1}
+.tool small{font-size:10px;color:#aab2cc}
+.tool.on{border-color:#7b8cff;background:#2c3350}
+.btn{flex:0 0 auto;padding:7px 11px;border-radius:10px;border:0;background:#2a3050;font-size:14px}
+.btn.on{background:#4b58a8}
+.btn:active{background:#3a4270}
+#size{flex:1;min-width:70px;accent-color:#7b8cff}
+.lbl{font-size:12px;color:#9aa3bd;flex:0 0 auto}
+.sep{flex:0 0 1px;height:22px;background:#2b3148}
+#panel,#wpanel{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:10}
+#panel.open,#wpanel.open{display:flex}
+#hp{position:absolute;left:12px;top:10px;width:150px;pointer-events:none;font-size:11px;color:#e8eaf0}
+#hp b{display:block;height:8px;border-radius:99px;background:#2a1c20;overflow:hidden}
+#hp i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff5a5a,#ffb15a);transition:width .15s}
+#hp span{display:block;margin-top:2px;text-shadow:0 0 4px #000}
+#ctl{position:absolute;left:10px;bottom:10px;display:flex;gap:8px;z-index:3}
+#ctl button{width:58px;height:58px;border-radius:16px;border:0;background:#2a3050cc;font-size:22px;touch-action:none}
+#ctl button:active{background:#4b58a8}
+#actions .tool{padding:4px 10px}
+[hidden]{display:none!important}
+#wsizes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#wsizes .btn{padding:10px 6px;font-size:13px;line-height:1.25}
+.seedrow{display:flex;gap:6px}
+.seedrow input{flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:0;background:#202538;color:#e8eaf0;font-size:14px}
+#sheet{width:min(560px,100%);max-height:88dvh;overflow:auto;background:#171b29;border-radius:16px 16px 0 0;padding:14px 14px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+#sheet h3{margin:4px 0 0;font-size:14px;color:#aab2cc;font-weight:600}
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.presets .btn{padding:9px 4px;font-size:13px}
+.flag{display:flex;align-items:center;gap:10px;font-size:14px;padding:5px 2px}
+.flag input{width:18px;height:18px;accent-color:#7b8cff;flex:0 0 auto}
+.hint{font-size:12px;color:#8d96b0;margin:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.btn.full{width:100%}
+#sheet input[type=range]{width:100%;accent-color:#7b8cff}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="world"><canvas id="cv"></canvas><canvas id="glow"></canvas><canvas id="fx"></canvas></div>
+    <div id="hud"></div>
+    <div id="hp" hidden><b><i></i></b><span></span></div>
+    <div id="ctl" hidden><button id="kl">◀</button><button id="kr">▶</button><button id="ku">⤒</button></div>
+  </div>
+  <div id="bar">
+    <div class="row" id="cats"></div>
+    <div class="row" id="mats"></div>
+    <div class="row" id="tools"></div>
+    <div class="row" id="actions" hidden></div>
+    <div class="row">
+      <span class="lbl">Taille</span><input id="size" type="range" min="1" max="14" value="3">
+      <button class="btn" id="pause">⏸</button>
+      <button class="btn on" data-speed="1">×1</button><button class="btn" data-speed="2">×2</button><button class="btn" data-speed="4">×4</button>
+      <span class="sep"></span>
+      <button class="btn" id="worldBtn">🌍 Monde</button><button class="btn" id="explore">🧍 Explorer</button>
+      <span class="sep"></span>
+      <button class="btn" id="zout">−</button><button class="btn" id="zreset" title="Réinitialiser la vue">🔍 ×1</button><button class="btn" id="zin">+</button>
+      <button class="btn" id="night">🌙 Nuit</button>
+      <button class="btn" id="settings">⚙️ Réalisme</button>
+      <button class="btn" id="reset">Réinitialiser</button>
+    </div>
+  </div>
+</div>
+<div id="panel"><div id="sheet">
+  <div style="display:flex;justify-content:space-between;align-items:center"><b>Réalisme et monde</b><button class="btn" id="close">Fermer</button></div>
+  <h3>Préréglage</h3><div class="presets" id="presets"></div>
+  <p class="hint" id="presetHint"></p>
+  <h3>Physique (activer / désactiver chaque effet)</h3><div id="flags"></div>
+  <h3>Résolution : <span id="resVal"></span></h3><input type="range" id="res" min="20000" max="300000" step="5000">
+  <p class="hint">Plus de cellules = plus de détails, mais plus de calcul. Le contenu est rééchantillonné.</p>
+  <h3>Chute maximale : <span id="vmaxVal"></span> cellules par pas</h3><input type="range" id="vmax" min="1" max="10" step="1">
+  <label class="flag"><input type="checkbox" id="glowChk"> Lueurs</label>
+  <h3>Monde</h3>
+  <div class="grid2" id="slots"></div>
+  <div class="grid2"><button class="btn" id="export">⬇ Exporter (fichier)</button><button class="btn" id="import">⬆ Importer</button></div>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+  <p class="hint" id="msg"></p>
+</div></div>
+<div id="wpanel"><div id="sheet">
+  <div style="display:flex;justify-content:space-between;align-items:center"><b>🌍 Monde</b><button class="btn" id="wclose">Fermer</button></div>
+  <h3>Taille du terrain</h3><div id="wsizes"></div>
+  <p class="hint" id="wsizeHint"></p>
+  <h3>Graine (même graine = même monde)</h3><div class="seedrow"><input id="seed" inputmode="numeric"><button class="btn" id="dice">🎲</button></div>
+  <button class="btn full on" id="wgen">✨ Générer un monde aléatoire</button>
+  <button class="btn full" id="wempty">⬜ Monde vide de cette taille (pour construire)</button>
+  <button class="btn full" id="wsand">↩ Revenir au bac à sable plein écran</button>
+  <p class="hint" id="wmsg"></p>
+  <p class="hint">Dans un grand monde, seule la zone autour de la caméra est simulée : plus le terrain est grand, plus il y a à explorer sans ralentir. Commandes du bonhomme : ZQSD / flèches pour bouger, Espace ou ↑ pour sauter, clic ou touche E pour utiliser l'outil visé, 1 à 5 pour changer d'outil, molette pour zoomer.</p>
+</div></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

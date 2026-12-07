@@ -1,41 +1,254 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#070b14">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="GENESIS">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <title>GENESIS</title>
-  <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEON GAMES | Web Arcade</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #080816;
+            color: white;
+            min-height: 100vh;
+        }
+
+        /* HEADER */
+        header {
+            text-align: center;
+            padding: 55px 20px 35px;
+            background: linear-gradient(180deg, #15102c, #080816);
+            border-bottom: 1px solid #7b2cff;
+            box-shadow: 0 5px 25px #7b2cff33;
+        }
+
+        header h1 {
+            font-size: 45px;
+            letter-spacing: 5px;
+            color: #fff;
+            text-shadow:
+                0 0 10px #a855ff,
+                0 0 25px #a855ff,
+                0 0 50px #7b2cff;
+        }
+
+        header p {
+            color: #aaa4c9;
+            margin-top: 15px;
+            letter-spacing: 2px;
+        }
+
+        /* RECHERCHE */
+        .search-container {
+            display: flex;
+            justify-content: center;
+            padding: 35px 20px;
+        }
+
+        #searchInput {
+            width: 100%;
+            max-width: 550px;
+            padding: 16px 22px;
+            border: 2px solid #8b35ff;
+            border-radius: 30px;
+            outline: none;
+            background: #111125;
+            color: white;
+            font-size: 16px;
+            box-shadow: 0 0 15px #8b35ff55;
+            transition: 0.3s;
+        }
+
+        #searchInput:focus {
+            border-color: #00eaff;
+            box-shadow: 0 0 20px #00eaff88;
+        }
+
+        /* GALERIE */
+        .games-section {
+            padding: 20px 6% 60px;
+        }
+
+        .games-section h2 {
+            font-size: 25px;
+            margin-bottom: 30px;
+            color: #00eaff;
+            text-shadow: 0 0 12px #00eaff;
+        }
+
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(
+                auto-fill,
+                minmax(230px, 1fr)
+            );
+            gap: 30px;
+        }
+
+        /* CARTE DE JEU */
+        .game-card {
+            background: #111125;
+            border: 1px solid #7835ff;
+            border-radius: 15px;
+            overflow: hidden;
+            transition: 0.3s;
+            box-shadow: 0 0 12px #7835ff33;
+        }
+
+        .game-card:hover {
+            transform: translateY(-8px);
+            border-color: #00eaff;
+            box-shadow:
+                0 0 15px #00eaff,
+                0 0 35px #00eaff44;
+        }
+
+        .game-card img {
+            width: 100%;
+            height: 165px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .game-info {
+            padding: 18px;
+            text-align: center;
+        }
+
+        .game-info h3 {
+            font-size: 19px;
+            margin-bottom: 15px;
+            color: white;
+        }
+
+        .play-button {
+            display: inline-block;
+            text-decoration: none;
+            color: #00eaff;
+            border: 1px solid #00eaff;
+            padding: 10px 25px;
+            border-radius: 25px;
+            transition: 0.3s;
+            text-shadow: 0 0 8px #00eaff;
+        }
+
+        .play-button:hover {
+            background: #00eaff;
+            color: #080816;
+            box-shadow: 0 0 20px #00eaff;
+        }
+
+        /* MESSAGE AUCUN RESULTAT */
+        #noResults {
+            display: none;
+            text-align: center;
+            color: #aaa4c9;
+            margin-top: 40px;
+        }
+
+        /* FOOTER */
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #77718f;
+            border-top: 1px solid #7835ff55;
+        }
+
+        @media (max-width: 600px) {
+            header h1 {
+                font-size: 30px;
+            }
+
+            .games-section {
+                padding: 20px 5% 40px;
+            }
+        }
+    </style>
 </head>
+
 <body>
-  <header id="topbar">
-    <div class="logo">GENESIS<small>Laboratoire génétique</small></div>
-    <div id="resources"></div>
-    <button id="btn-save" class="btn" title="Sauvegarder maintenant">💾</button>
-    <button id="btn-help" class="btn" title="Revoir le tutoriel">?</button>
-    <button id="btn-settings" class="btn" title="Paramètres, sauvegarde, import/export">⚙</button>
-  </header>
-  <nav id="nav"></nav>
-  <main>
-    <section class="view" id="view-lab"></section>
-    <section class="view" id="view-genetics"></section>
-    <section class="view" id="view-squad"></section>
-    <section class="view" id="view-dungeons"></section>
-    <section class="view" id="view-collection"></section>
-    <section class="view" id="view-fusion"></section>
-    <section class="view" id="view-ateliers"></section>
-    <section class="view" id="view-upgrades"></section>
-  </main>
-  <div id="toasts"></div>
-  <div id="boot" class="boot">Chargement de GENESIS…</div>
-  <script src="vendor/phaser.min.js"></script>
-  <script type="module" src="src/main.js"></script>
+
+    <header>
+        <h1>NEON GAMES</h1>
+        <p>YOUR NEXT FAVORITE GAME STARTS HERE</p>
+    </header>
+
+    <div class="search-container">
+        <input
+            type="text"
+            id="searchInput"
+            placeholder="Rechercher un jeu..."
+        >
+    </div>
+
+    <section class="games-section">
+        <h2>✦ TOUS LES JEUX</h2>
+
+        <div class="games-grid" id="gamesGrid">
+
+            <!-- JEU 1 -->
+            <div class="game-card" data-name="Genesis">
+                <img src="" alt="Genesis">
+                <div class="game-info">
+                    <h3>Genesis</h3>
+                    <a href="GENESIS/index.html" class="play-button">
+                        JOUER
+                    </a>
+                </div>
+            </div>
+
+            <!-- JEU 2 -->
+            <div class="game-card" data-name="Particle world">
+                <img src="" alt="Particle world">
+                <div class="game-info">
+                    <h3>Particle world</h3>
+                    <a href="particle-world/index.html" class="play-button">
+                        JOUER
+                    </a>
+                </div>
+            </div>
+
+        </div>
+
+        <p id="noResults">Aucun jeu trouvé...</p>
+    </section>
+
+    <footer>
+        © 2026 NEON GAMES - ALL RIGHTS RESERVED
+    </footer>
+
+    <script>
+        // RECHERCHE DE JEUX
+        const searchInput = document.getElementById("searchInput");
+        const games = document.querySelectorAll(".game-card");
+        const noResults = document.getElementById("noResults");
+
+        searchInput.addEventListener("input", function () {
+            const searchValue = this.value.toLowerCase();
+            let visibleGames = 0;
+
+            games.forEach(game => {
+                const gameName = game.dataset.name.toLowerCase();
+
+                if (gameName.includes(searchValue)) {
+                    game.style.display = "block";
+                    visibleGames++;
+                } else {
+                    game.style.display = "none";
+                }
+            });
+
+            noResults.style.display =
+                visibleGames === 0 ? "block" : "none";
+        });
+    </script>
+
 </body>
 </html>

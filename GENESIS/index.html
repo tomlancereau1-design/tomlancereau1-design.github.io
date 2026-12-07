@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#070b14">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GENESIS">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>GENESIS</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="topbar">
+    <div class="logo">GENESIS<small>Laboratoire génétique</small></div>
+    <div id="resources"></div>
+    <button id="btn-save" class="btn" title="Sauvegarder maintenant">💾</button>
+    <button id="btn-help" class="btn" title="Revoir le tutoriel">?</button>
+    <button id="btn-settings" class="btn" title="Paramètres, sauvegarde, import/export">⚙</button>
+  </header>
+  <nav id="nav"></nav>
+  <main>
+    <section class="view" id="view-lab"></section>
+    <section class="view" id="view-genetics"></section>
+    <section class="view" id="view-squad"></section>
+    <section class="view" id="view-dungeons"></section>
+    <section class="view" id="view-collection"></section>
+    <section class="view" id="view-fusion"></section>
+    <section class="view" id="view-ateliers"></section>
+    <section class="view" id="view-upgrades"></section>
+  </main>
+  <div id="toasts"></div>
+  <div id="boot" class="boot">Chargement de GENESIS…</div>
+  <script src="vendor/phaser.min.js"></script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

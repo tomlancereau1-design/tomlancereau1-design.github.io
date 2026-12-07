@@ -1,0 +1,1835 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Particle World</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#0b0d12;color:#e8eaf0;font-family:system-ui,-apple-system,sans-serif;overflow:hidden;overscroll-behavior:none}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:6px;position:relative}
+#world{position:relative;border-radius:6px;overflow:hidden;background:#101218}
+#world canvas{position:absolute;left:0;top:0;display:block}
+#cv{image-rendering:pixelated}
+#glow{mix-blend-mode:screen;pointer-events:none;opacity:.85}
+#fx{touch-action:none;cursor:crosshair}
+#hud{position:absolute;right:12px;top:10px;font-size:11px;color:#c3cae0;pointer-events:none;background:#0b0d12bb;padding:2px 8px;border-radius:999px}
+#bar{padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:#151823;border-top:1px solid #262b3b;display:flex;flex-direction:column;gap:6px}
+.row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:center}
+.row::-webkit-scrollbar{display:none}
+button{font-family:inherit;color:inherit;cursor:pointer}
+.tab{flex:0 0 auto;padding:5px 11px;border-radius:999px;border:0;background:transparent;font-size:13px;color:#9aa3bd}
+.tab.on{background:#2c3350;color:#fff}
+.chip{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:10px;border:2px solid transparent;background:#202538;font-size:14px}
+.chip.on{border-color:#fff;background:#2c3350}
+.sw{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px #0006}
+.tool{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 9px;border-radius:10px;border:2px solid transparent;background:#202538;font-size:18px;line-height:1.1}
+.tool small{font-size:10px;color:#aab2cc}
+.tool.on{border-color:#7b8cff;background:#2c3350}
+.btn{flex:0 0 auto;padding:7px 11px;border-radius:10px;border:0;background:#2a3050;font-size:14px}
+.btn.on{background:#4b58a8}
+.btn:active{background:#3a4270}
+#size{flex:1;min-width:70px;accent-color:#7b8cff}
+.lbl{font-size:12px;color:#9aa3bd;flex:0 0 auto}
+.sep{flex:0 0 1px;height:22px;background:#2b3148}
+#panel,#wpanel{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:10}
+#panel.open,#wpanel.open{display:flex}
+#hp{position:absolute;left:12px;top:10px;width:150px;pointer-events:none;font-size:11px;color:#e8eaf0}
+#hp b{display:block;height:8px;border-radius:99px;background:#2a1c20;overflow:hidden}
+#hp i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff5a5a,#ffb15a);transition:width .15s}
+#hp span{display:block;margin-top:2px;text-shadow:0 0 4px #000}
+#ctl{position:absolute;left:10px;bottom:10px;display:flex;gap:8px;z-index:3}
+#ctl button{width:58px;height:58px;border-radius:16px;border:0;background:#2a3050cc;font-size:22px;touch-action:none}
+#ctl button:active{background:#4b58a8}
+#actions .tool{padding:4px 10px}
+[hidden]{display:none!important}
+#wsizes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#wsizes .btn{padding:10px 6px;font-size:13px;line-height:1.25}
+.seedrow{display:flex;gap:6px}
+.seedrow input{flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:0;background:#202538;color:#e8eaf0;font-size:14px}
+#sheet{width:min(560px,100%);max-height:88dvh;overflow:auto;background:#171b29;border-radius:16px 16px 0 0;padding:14px 14px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+#sheet h3{margin:4px 0 0;font-size:14px;color:#aab2cc;font-weight:600}
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.presets .btn{padding:9px 4px;font-size:13px}
+.flag{display:flex;align-items:center;gap:10px;font-size:14px;padding:5px 2px}
+.flag input{width:18px;height:18px;accent-color:#7b8cff;flex:0 0 auto}
+.hint{font-size:12px;color:#8d96b0;margin:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.btn.full{width:100%}
+#sheet input[type=range]{width:100%;accent-color:#7b8cff}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="world"><canvas id="cv"></canvas><canvas id="glow"></canvas><canvas id="fx"></canvas></div>
+    <div id="hud"></div>
+    <div id="hp" hidden><b><i></i></b><span></span></div>
+    <div id="ctl" hidden><button id="kl">◀</button><button id="kr">▶</button><button id="ku">⤒</button></div>
+  </div>
+  <div id="bar">
+    <div class="row" id="cats"></div>
+    <div class="row" id="mats"></div>
+    <div class="row" id="tools"></div>
+    <div class="row" id="actions" hidden></div>
+    <div class="row">
+      <span class="lbl">Taille</span><input id="size" type="range" min="1" max="14" value="3">
+      <button class="btn" id="pause">⏸</button>
+      <button class="btn on" data-speed="1">×1</button><button class="btn" data-speed="2">×2</button><button class="btn" data-speed="4">×4</button>
+      <span class="sep"></span>
+      <button class="btn" id="worldBtn">🌍 Monde</button><button class="btn" id="explore">🧍 Explorer</button>
+      <span class="sep"></span>
+      <button class="btn" id="zout">−</button><button class="btn" id="zreset" title="Réinitialiser la vue">🔍 ×1</button><button class="btn" id="zin">+</button>
+      <button class="btn" id="night">🌙 Nuit</button>
+      <button class="btn" id="settings">⚙️ Réalisme</button>
+      <button class="btn" id="reset">Réinitialiser</button>
+    </div>
+  </div>
+</div>
+<div id="panel"><div id="sheet">
+  <div style="display:flex;justify-content:space-between;align-items:center"><b>Réalisme et monde</b><button class="btn" id="close">Fermer</button></div>
+  <h3>Préréglage</h3><div class="presets" id="presets"></div>
+  <p class="hint" id="presetHint"></p>
+  <h3>Physique (activer / désactiver chaque effet)</h3><div id="flags"></div>
+  <h3>Résolution : <span id="resVal"></span></h3><input type="range" id="res" min="20000" max="300000" step="5000">
+  <p class="hint">Plus de cellules = plus de détails, mais plus de calcul. Le contenu est rééchantillonné.</p>
+  <h3>Chute maximale : <span id="vmaxVal"></span> cellules par pas</h3><input type="range" id="vmax" min="1" max="10" step="1">
+  <label class="flag"><input type="checkbox" id="glowChk"> Lueurs</label>
+  <h3>Monde</h3>
+  <div class="grid2" id="slots"></div>
+  <div class="grid2"><button class="btn" id="export">⬇ Exporter (fichier)</button><button class="btn" id="import">⬆ Importer</button></div>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+  <p class="hint" id="msg"></p>
+</div></div>
+<div id="wpanel"><div id="sheet">
+  <div style="display:flex;justify-content:space-between;align-items:center"><b>🌍 Monde</b><button class="btn" id="wclose">Fermer</button></div>
+  <h3>Taille du terrain</h3><div id="wsizes"></div>
+  <p class="hint" id="wsizeHint"></p>
+  <h3>Graine (même graine = même monde)</h3><div class="seedrow"><input id="seed" inputmode="numeric"><button class="btn" id="dice">🎲</button></div>
+  <button class="btn full on" id="wgen">✨ Générer un monde aléatoire</button>
+  <button class="btn full" id="wempty">⬜ Monde vide de cette taille (pour construire)</button>
+  <button class="btn full" id="wsand">↩ Revenir au bac à sable plein écran</button>
+  <p class="hint" id="wmsg"></p>
+  <p class="hint">Dans un grand monde, seule la zone autour de la caméra est simulée : plus le terrain est grand, plus il y a à explorer sans ralentir. Commandes du bonhomme : ZQSD / flèches pour bouger, Espace ou ↑ pour sauter, clic ou touche E pour utiliser l'outil visé, 1 à 5 pour changer d'outil, molette pour zoomer.</p>
+</div></div>
+<script>
+window.__PW_DATA__={"materials":[{"id":"vide","name":"Vide","state":"empty","color":[16,18,24],"cond":0.04,"cap":0.05},{"id":"sable","name":"Sable","cat":"base","state":"powder","color":[219,190,110],"var":0.18,"dens":16,"cond":0.25,"cap":0.8,"blast":0.1,"hi":{"t":700,"to":"verre_fondu"},"repose":0.6},{"id":"terre","name":"Terre","cat":"base","state":"powder","color":[110,76,48],"var":0.22,"dens":14,"cond":0.2,"cap":0.9,"blast":0.1,"fall":0.9,"repose":0.35},{"id":"pierre","name":"Pierre","cat":"base","state":"solid","color":[125,125,135],"var":0.12,"dens":30,"cond":0.4,"cap":1,"blast":0.7,"hi":{"t":1500,"to":"lave"}},{"id":"bois","name":"Bois","cat":"base","state":"solid","color":[125,82,45],"var":0.18,"dens":7,"buoy":true,"cond":0.1,"cap":0.8,"blast":0.25,"fuel":{"t":280,"burn":220,"heat":750,"res":"cendre","resP":0.6,"smoke":0.02,"flame":0.07}},{"id":"metal","name":"Métal","cat":"base","state":"solid","color":[160,168,178],"var":0.1,"dens":40,"cond":0.95,"cap":0.5,"econd":true,"blast":0.8,"hi":{"t":1400,"to":"metal_fondu"}},{"id":"mur","name":"Mur","cat":"base","state":"solid","color":[58,62,78],"var":0.05,"dens":99,"cond":0.02,"cap":9,"blast":1,"immune":true},{"id":"sel","name":"Sel","cat":"base","state":"powder","color":[240,240,245],"var":0.08,"dens":15,"cond":0.2,"cap":0.8,"blast":0.1,"repose":0.6},{"id":"eau","name":"Eau","cat":"liquides","state":"liquid","color":[45,115,230],"var":0.08,"dens":10,"visc":0,"flow":6,"cond":0.45,"cap":3,"temp":20,"econd":0.3,"mix":"aq","lo":{"t":0,"to":"glace"},"hi":{"t":100,"to":"vapeur"},"latent":40,"evap":true,"electro":true},{"id":"lave","name":"Lave","cat":"liquides","state":"liquid","color":[240,90,20],"var":0.2,"dens":25,"visc":0.82,"flow":2,"cond":0.5,"cap":2.5,"temp":1250,"glow":[255,110,30,0.9],"lo":{"t":750,"to":"pierre"},"tvisc":true,"latent":30,"igniter":true},{"id":"huile","name":"Huile","cat":"liquides","state":"liquid","color":[120,85,30],"var":0.1,"dens":8,"visc":0.3,"flow":5,"cond":0.2,"cap":1.8,"fuel":{"t":230,"burn":160,"heat":700,"res":"vide","smoke":0.1,"flame":0.12}},{"id":"acide","name":"Acide","cat":"liquides","state":"liquid","color":[140,230,40],"var":0.1,"dens":11,"visc":0.05,"flow":5,"cond":0.4,"cap":2.5,"life":220,"spent":"eau","glow":[120,255,40,0.15],"hi":{"t":150,"to":"vapeur"}},{"id":"mercure","name":"Mercure","cat":"liquides","state":"liquid","color":[190,195,205],"var":0.14,"dens":35,"visc":0.05,"flow":1,"cohesion":true,"cond":0.8,"cap":0.8,"econd":true},{"id":"boue","name":"Boue","cat":"liquides","state":"liquid","color":[88,62,40],"var":0.15,"dens":13,"visc":0.88,"flow":2,"cond":0.3,"cap":2,"hi":{"t":70,"to":"terre"}},{"id":"fluo","name":"Fluorescent","cat":"liquides","state":"liquid","color":[60,255,190],"var":0.1,"dens":10.2,"visc":0.1,"flow":5,"cond":0.45,"cap":3,"mix":"aq","glow":[60,255,190,0.8],"lo":{"t":-10,"to":"glace"},"hi":{"t":100,"to":"vapeur"},"econd":0.3},{"id":"vapeur","name":"Vapeur","cat":"gaz","state":"gas","color":[200,210,225],"var":0.1,"dens":-3,"cond":0.3,"cap":0.6,"temp":110,"alpha":0.55,"vanish":0.0006,"lo":{"t":92,"to":"eau"},"latent":25},{"id":"fumee","name":"Fumée","cat":"gaz","state":"gas","color":[85,85,92],"var":0.15,"dens":-2,"cond":0.2,"cap":0.5,"alpha":0.6,"vanish":0.004},{"id":"gaz_explosif","name":"Gaz explosif","cat":"explosif","state":"gas","color":[200,120,230],"var":0.15,"dens":-1.5,"cond":0.3,"cap":0.5,"alpha":0.5,"sparkIgnite":true,"hi":{"t":300,"to":"@explode:6"}},{"id":"gaz_froid","name":"Gaz froid","cat":"gaz","state":"gas","color":[150,225,255],"var":0.1,"dens":2,"cond":0.8,"cap":0.4,"temp":-80,"alpha":0.5,"hi":{"t":8,"to":"vide"}},{"id":"gaz_lumineux","name":"Gaz lumineux","cat":"gaz","state":"gas","color":[255,255,255],"var":0,"dens":-1,"cond":0.3,"cap":0.5,"temp":40,"tcolor":true,"glow":[255,255,255,0.8],"alpha":0.8,"vanish":0.0004},{"id":"feu","name":"Feu","cat":"naturel","state":"energy","color":[255,150,30],"dens":-4,"cond":0.8,"cap":0.4,"temp":850,"life":40,"lifespan":true,"to":"fumee","toP":0.3,"glow":[255,140,30,0.8],"fire":true,"igniter":true},{"id":"glace","name":"Glace","cat":"naturel","state":"solid","color":[170,225,245],"var":0.1,"dens":9,"buoy":true,"slip":0.6,"cond":0.5,"cap":2,"temp":-5,"blast":0.2,"hi":{"t":3,"to":"eau"},"latent":40},{"id":"neige","name":"Neige","cat":"naturel","state":"powder","color":[240,247,255],"var":0.06,"dens":3,"fall":0.3,"cond":0.1,"cap":1,"temp":-6,"hi":{"t":2,"to":"eau"},"repose":0.25,"latent":20},{"id":"plante","name":"Plante","cat":"naturel","state":"solid","color":[50,170,70],"var":0.25,"dens":8,"cond":0.1,"cap":2,"life":14,"grow":0.05,"blast":0.1,"fuel":{"t":230,"burn":70,"heat":650,"res":"cendre","resP":0.7,"smoke":0.06,"flame":0.1}},{"id":"graine","name":"Graine","cat":"naturel","state":"powder","color":[170,130,50],"var":0.2,"dens":7,"cond":0.1,"cap":1,"fuel":{"t":260,"burn":40,"heat":600,"res":"cendre","resP":0.8,"smoke":0.04,"flame":0.08},"repose":0.5},{"id":"cendre","name":"Cendre","cat":"naturel","state":"powder","color":[95,92,95],"var":0.2,"dens":4,"fall":0.6,"wind":1,"cond":0.1,"cap":0.6,"repose":0.5},{"id":"electricite","name":"Électricité","cat":"special","state":"energy","color":[255,245,140],"dens":0,"cond":0.2,"cap":0.2,"life":12,"lifespan":true,"to":"vide","glow":[255,240,120,1],"electric":true,"igniter":true},{"id":"plasma","name":"Plasma","cat":"special","state":"energy","color":[190,120,255],"dens":-6,"cond":1,"cap":0.4,"temp":3000,"life":45,"lifespan":true,"to":"vide","glow":[190,120,255,1],"fire":true,"igniter":true},{"id":"cristal","name":"Cristal","cat":"special","state":"solid","color":[170,150,255],"var":0.2,"dens":30,"cond":0.3,"cap":1,"econd":0.6,"crystal":true,"glow":[170,150,255,0.2],"blast":0.3,"hi":{"t":900,"to":"verre_fondu"}},{"id":"magnetite","name":"Magnétite","cat":"special","state":"solid","color":[55,45,70],"var":0.1,"dens":40,"cond":0.5,"cap":1,"magnet":true,"blast":0.6},{"id":"poudre_metal","name":"Poudre métal","cat":"special","state":"powder","color":[135,145,160],"var":0.2,"dens":40,"cond":0.8,"cap":0.5,"econd":0.7,"mag":true,"hi":{"t":1400,"to":"metal_fondu"},"repose":0.55},{"id":"gel","name":"Gel","cat":"special","state":"liquid","color":[230,120,220],"var":0.12,"dens":12,"visc":0.93,"flow":1,"cond":0.3,"cap":2,"glow":[230,120,220,0.2],"hi":{"t":120,"to":"vapeur"}},{"id":"antimatiere","name":"Antimatière","cat":"special","state":"gas","color":[255,255,255],"dens":0,"cond":0,"cap":0.2,"glow":[255,255,255,1],"jitter":true},{"id":"sable_humide","name":"Sable humide","cat":"derive","state":"powder","color":[160,135,75],"var":0.18,"dens":18,"fall":0.8,"cond":0.3,"cap":2,"hi":{"t":90,"to":"sable"},"repose":0.12},{"id":"eau_salee","name":"Eau salée","cat":"derive","state":"liquid","color":[60,130,225],"var":0.08,"dens":10.6,"flow":6,"cond":0.45,"cap":3,"econd":true,"mix":"aq","lo":{"t":-4,"to":"glace"},"hi":{"t":102,"to":"vapeur"},"latent":40,"electro":true},{"id":"verre","name":"Verre","cat":"derive","state":"solid","color":[170,215,225],"var":0.1,"dens":30,"cond":0.3,"cap":1,"blast":0.2,"hi":{"t":900,"to":"verre_fondu"}},{"id":"verre_fondu","name":"Verre fondu","cat":"derive","state":"liquid","color":[255,170,70],"var":0.15,"dens":22,"visc":0.9,"flow":1,"cond":0.4,"cap":2,"temp":800,"glow":[255,150,60,0.7],"lo":{"t":600,"to":"verre"},"tvisc":true,"latent":20},{"id":"metal_fondu","name":"Métal fondu","cat":"derive","state":"liquid","color":[255,200,120],"var":0.1,"dens":30,"visc":0.7,"flow":2,"cond":0.9,"cap":0.8,"temp":1500,"econd":true,"glow":[255,190,110,0.9],"lo":{"t":1250,"to":"metal"},"tvisc":true,"latent":30,"igniter":true},{"id":"hydrogene","name":"Hydrogène","cat":"explosif","state":"gas","color":[225,230,255],"var":0.1,"dens":-8,"cond":0.8,"cap":0.3,"alpha":0.35,"sparkIgnite":true,"vanish":0.0003,"hi":{"t":500,"to":"@explode:4"}},{"id":"oxygene","name":"Oxygène","cat":"gaz","state":"gas","color":[160,205,255],"var":0.1,"dens":0.3,"cond":0.3,"cap":0.5,"alpha":0.3,"vanish":0.0002},{"id":"methane","name":"Méthane","cat":"explosif","state":"gas","color":[120,200,120],"var":0.12,"dens":-1.2,"cond":0.3,"cap":0.5,"alpha":0.35,"sparkIgnite":true,"vanish":0.0003,"fuel":{"t":290,"burn":14,"heat":800,"res":"vide","resP":0,"smoke":0.02,"flame":0.5}},{"id":"poudre_noire","name":"Poudre noire","cat":"explosif","state":"powder","color":[48,48,56],"var":0.2,"dens":13,"repose":0.5,"cond":0.2,"cap":0.8,"sparkIgnite":true,"blast":0.1,"hi":{"t":260,"to":"@explode:3"}},{"id":"dynamite","name":"Dynamite","cat":"explosif","state":"solid","color":[200,40,40],"var":0.1,"dens":10,"cond":0.2,"cap":0.8,"sparkIgnite":true,"blast":0.2,"hi":{"t":230,"to":"@explode:9"}},{"id":"virus","name":"Virus","cat":"special","state":"solid","color":[170,40,170],"var":0.3,"dens":9,"cond":0.1,"cap":0.8,"glow":[170,40,170,0.25],"blast":0.1,"fuel":{"t":160,"burn":30,"heat":600,"res":"cendre","resP":0.8,"smoke":0.05,"flame":0.05}},{"id":"rouille","name":"Rouille","cat":"derive","state":"solid","color":[150,70,35],"var":0.25,"dens":12,"cond":0.2,"cap":0.8,"blast":0.1},{"id":"argile","name":"Argile","cat":"construction","state":"powder","color":[170,110,80],"var":0.18,"dens":15,"repose":0.3,"cond":0.3,"cap":1,"hi":{"t":500,"to":"brique"}},{"id":"brique","name":"Brique","cat":"construction","state":"solid","color":[170,70,50],"var":0.15,"dens":30,"cond":0.3,"cap":1,"blast":0.6},{"id":"ciment","name":"Ciment","cat":"construction","state":"powder","color":[150,150,150],"var":0.12,"dens":14,"repose":0.5,"cond":0.3,"cap":1},{"id":"beton","name":"Béton","cat":"construction","state":"solid","color":[120,120,126],"var":0.1,"dens":30,"cond":0.4,"cap":1,"blast":0.8},{"id":"cuivre","name":"Cuivre","cat":"construction","state":"solid","color":[200,115,70],"var":0.12,"dens":40,"cond":0.95,"cap":0.5,"econd":true,"blast":0.8,"hi":{"t":1100,"to":"metal_fondu"}},{"id":"or","name":"Or","cat":"construction","state":"solid","color":[240,195,50],"var":0.1,"dens":45,"cond":0.8,"cap":0.5,"econd":true,"blast":0.8,"hi":{"t":1060,"to":"metal_fondu"}},{"id":"diamant","name":"Diamant","cat":"construction","state":"solid","color":[190,240,255],"var":0.08,"dens":40,"cond":0.9,"cap":1,"blast":0.97,"glow":[190,240,255,0.15]},{"id":"obsidienne","name":"Obsidienne","cat":"construction","state":"solid","color":[30,20,42],"var":0.1,"dens":30,"cond":0.3,"cap":1,"blast":0.5,"hi":{"t":1300,"to":"lave"}},{"id":"plastique","name":"Plastique","cat":"construction","state":"solid","color":[90,160,220],"var":0.1,"dens":8,"buoy":true,"cond":0.1,"cap":1.2,"blast":0.3,"hi":{"t":140,"to":"plastique_fondu"},"fuel":{"t":330,"burn":90,"heat":600,"res":"cendre","resP":0.3,"smoke":0.2,"flame":0.05}},{"id":"plastique_fondu","name":"Plastique fondu","cat":"derive","state":"liquid","color":[110,170,230],"var":0.1,"dens":9,"visc":0.92,"flow":1,"tvisc":true,"cond":0.2,"cap":1.5,"temp":150,"latent":15,"lo":{"t":110,"to":"plastique"}},{"id":"cire","name":"Cire","cat":"construction","state":"solid","color":[240,225,170],"var":0.08,"dens":7,"buoy":true,"cond":0.15,"cap":2,"blast":0.2,"hi":{"t":60,"to":"cire_fondue"},"fuel":{"t":250,"burn":200,"heat":450,"res":"vide","resP":0,"smoke":0.01,"flame":0.03}},{"id":"cire_fondue","name":"Cire fondue","cat":"derive","state":"liquid","color":[245,225,150],"var":0.08,"dens":7.5,"visc":0.75,"flow":2,"tvisc":true,"cond":0.2,"cap":2,"temp":70,"latent":20,"lo":{"t":50,"to":"cire"}},{"id":"charbon","name":"Charbon","cat":"chimie","state":"powder","color":[36,36,40],"var":0.2,"dens":12,"repose":0.5,"cond":0.3,"cap":1,"fuel":{"t":300,"burn":250,"heat":900,"res":"cendre","resP":0.5,"smoke":0.03,"flame":0.05}},{"id":"soufre","name":"Soufre","cat":"chimie","state":"powder","color":[235,220,60],"var":0.12,"dens":12,"repose":0.6,"cond":0.2,"cap":1,"fuel":{"t":250,"burn":90,"heat":700,"res":"vide","resP":0,"smoke":0.25,"flame":0.1}},{"id":"sucre","name":"Sucre","cat":"chimie","state":"powder","color":[250,248,240],"var":0.05,"dens":14,"repose":0.6,"cond":0.2,"cap":1,"fuel":{"t":200,"burn":60,"heat":500,"res":"cendre","resP":0.5,"smoke":0.1,"flame":0.05}},{"id":"sirop","name":"Sirop","cat":"derive","state":"liquid","color":[200,130,40],"var":0.08,"dens":13,"visc":0.8,"flow":2,"cond":0.3,"cap":2.5},{"id":"miel","name":"Miel","cat":"liquides","state":"liquid","color":[240,170,30],"var":0.08,"dens":14,"visc":0.9,"flow":1,"cond":0.25,"cap":2.5},{"id":"alcool","name":"Alcool","cat":"liquides","state":"liquid","color":[190,220,235],"var":0.05,"dens":7.8,"visc":0.02,"flow":6,"mix":"aq","cond":0.3,"cap":2.3,"fuel":{"t":170,"burn":70,"heat":600,"res":"vide","resP":0,"smoke":0.01,"flame":0.3},"hi":{"t":78,"to":"vapeur_alcool"},"lo":{"t":-110,"to":"glace"}},{"id":"vapeur_alcool","name":"Vapeur d'alcool","cat":"gaz","state":"gas","color":[200,215,235],"var":0.1,"dens":-2.5,"cond":0.3,"cap":0.5,"alpha":0.4,"sparkIgnite":true,"vanish":0.0005,"temp":80,"lo":{"t":70,"to":"alcool"},"fuel":{"t":200,"burn":10,"heat":700,"res":"vide","resP":0,"smoke":0,"flame":0.6}},{"id":"essence","name":"Essence","cat":"liquides","state":"liquid","color":[210,180,70],"var":0.05,"dens":7.4,"visc":0.05,"flow":6,"cond":0.2,"cap":2,"fuel":{"t":200,"burn":100,"heat":800,"res":"vide","resP":0,"smoke":0.15,"flame":0.2},"hi":{"t":95,"to":"gaz_explosif"}},{"id":"napalm","name":"Napalm","cat":"explosif","state":"liquid","color":[230,120,30],"var":0.15,"dens":8.5,"visc":0.93,"flow":1,"cond":0.2,"cap":2,"glow":[255,120,20,0.2],"fuel":{"t":220,"burn":240,"heat":950,"res":"vide","resP":0,"smoke":0.1,"flame":0.25}},{"id":"nitro","name":"Nitroglycérine","cat":"explosif","state":"liquid","color":[235,235,170],"var":0.05,"dens":11,"visc":0.1,"flow":5,"cond":0.3,"cap":1.5,"sparkIgnite":true,"blast":0.1,"hi":{"t":180,"to":"@explode:7"}},{"id":"bombe","name":"Bombe","cat":"explosif","state":"solid","color":[60,60,72],"var":0.08,"dens":40,"cond":0.3,"cap":1,"sparkIgnite":true,"blast":0.4,"hi":{"t":220,"to":"@explode:15"}},{"id":"thermite","name":"Thermite","cat":"explosif","state":"powder","color":[150,80,70],"var":0.2,"dens":16,"repose":0.5,"cond":0.3,"cap":1,"fuel":{"t":400,"burn":45,"heat":2400,"res":"metal_fondu","resP":1,"smoke":0.05,"flame":0.4}},{"id":"phosphore","name":"Phosphore","cat":"chimie","state":"powder","color":[240,240,200],"var":0.08,"dens":12,"repose":0.5,"cond":0.2,"cap":1,"glow":[200,255,200,0.2],"fuel":{"t":40,"burn":60,"heat":700,"res":"cendre","resP":0.5,"smoke":0.3,"flame":0.2}},{"id":"sodium","name":"Sodium","cat":"chimie","state":"solid","color":[200,205,218],"var":0.1,"dens":8,"buoy":true,"cond":0.8,"cap":0.8,"econd":true,"blast":0.3},{"id":"chaux","name":"Chaux vive","cat":"chimie","state":"powder","color":[236,236,226],"var":0.06,"dens":13,"repose":0.5,"cond":0.3,"cap":1},{"id":"chaux_eteinte","name":"Chaux éteinte","cat":"derive","state":"powder","color":[222,222,212],"var":0.08,"dens":13,"repose":0.4,"cond":0.3,"cap":1},{"id":"bicarbonate","name":"Bicarbonate","cat":"chimie","state":"powder","color":[246,246,250],"var":0.05,"dens":13,"repose":0.5,"cond":0.2,"cap":1},{"id":"vinaigre","name":"Vinaigre","cat":"chimie","state":"liquid","color":[225,225,185],"var":0.05,"dens":10,"visc":0.02,"flow":6,"mix":"aq","cond":0.45,"cap":3,"lo":{"t":-2,"to":"glace"},"hi":{"t":100,"to":"vapeur"}},{"id":"azote","name":"Azote liquide","cat":"chimie","state":"liquid","color":[190,235,255],"var":0.05,"dens":8,"visc":0,"flow":6,"cond":0.6,"cap":2,"temp":-196,"hi":{"t":-190,"to":"gaz_froid"}},{"id":"glace_seche","name":"Glace sèche","cat":"chimie","state":"solid","color":[225,235,240],"var":0.1,"dens":10,"buoy":true,"cond":0.5,"cap":1.5,"temp":-78,"blast":0.2,"hi":{"t":-60,"to":"co2"}},{"id":"co2","name":"Gaz carbonique","cat":"gaz","state":"gas","color":[195,200,205],"var":0.1,"dens":1.6,"cond":0.3,"cap":0.6,"alpha":0.45,"vanish":0.0004},{"id":"neon","name":"Néon","cat":"gaz","state":"gas","color":[255,120,60],"var":0.05,"dens":-1.5,"cond":0.3,"cap":0.5,"alpha":0.6,"glow":[255,110,50,0.7],"vanish":0.0003},{"id":"encre","name":"Encre","cat":"liquides","state":"liquid","color":[22,22,45],"var":0.1,"dens":10.1,"visc":0.1,"flow":5,"mix":"aq","cond":0.45,"cap":3},{"id":"uranium","name":"Uranium","cat":"chimie","state":"solid","color":[110,200,90],"var":0.15,"dens":50,"cond":0.5,"cap":1,"temp":320,"fire":true,"blast":0.7,"glow":[120,255,100,0.6]},{"id":"slime","name":"Slime","cat":"liquides","state":"liquid","color":[90,220,90],"var":0.12,"dens":11,"visc":0.96,"flow":1,"cond":0.3,"cap":2,"glow":[90,220,90,0.15]},{"id":"poussiere","name":"Poussière","cat":"explosif","state":"powder","color":[160,150,130],"var":0.15,"dens":2,"fall":0.4,"wind":1,"repose":0.5,"cond":0.1,"cap":0.5,"sparkIgnite":true,"fuel":{"t":250,"burn":6,"heat":900,"res":"vide","resP":0,"smoke":0,"flame":0.7}},{"id":"source_eau","name":"Source d'eau","cat":"sources","state":"solid","color":[70,140,255],"var":0.05,"dens":99,"cond":0.05,"cap":9,"immune":true,"blast":1,"glow":[70,140,255,0.3],"emit":{"mat":"eau","chance":0.12,"dir":"around"}},{"id":"source_lave","name":"Source de lave","cat":"sources","state":"solid","color":[255,110,30],"var":0.05,"dens":99,"cond":0.05,"cap":9,"immune":true,"blast":1,"glow":[255,110,30,0.3],"emit":{"mat":"lave","chance":0.06,"dir":"around"}},{"id":"source_sable","name":"Source de sable","cat":"sources","state":"solid","color":[230,200,120],"var":0.05,"dens":99,"cond":0.05,"cap":9,"immune":true,"blast":1,"glow":[230,200,120,0.3],"emit":{"mat":"sable","chance":0.2,"dir":"around"}},{"id":"source_huile","name":"Source d'huile","cat":"sources","state":"solid","color":[140,100,40],"var":0.05,"dens":99,"cond":0.05,"cap":9,"immune":true,"blast":1,"glow":[140,100,40,0.3],"emit":{"mat":"huile","chance":0.12,"dir":"around"}},{"id":"source_acide","name":"Source d'acide","cat":"sources","state":"solid","color":[150,240,50],"var":0.05,"dens":99,"cond":0.05,"cap":9,"immune":true,"blast":1,"glow":[150,240,50,0.3],"emit":{"mat":"acide","chance":0.1,"dir":"around"}},{"id":"source_feu","name":"Torche","cat":"sources","state":"solid","color":[255,170,40],"var":0.05,"dens":99,"cond":0.05,"cap":9,"immune":true,"blast":1,"glow":[255,170,40,0.3],"emit":{"mat":"feu","chance":0.25,"dir":"up"}},{"id":"nuage","name":"Nuage","cat":"sources","state":"gas","color":[238,242,250],"var":0.05,"dens":-0.6,"cond":0.2,"cap":0.5,"alpha":0.85,"emit":{"mat":"eau","chance":0.004,"dir":"down"}},{"id":"puits","name":"Trou noir","cat":"sources","state":"solid","color":[8,8,14],"var":0,"dens":99,"cond":0,"cap":9,"immune":true,"blast":1,"glow":[120,60,200,0.35]},{"id":"clone","name":"Cloneur","cat":"sources","state":"solid","color":[60,200,200],"var":0.05,"dens":99,"cond":0.05,"cap":9,"immune":true,"blast":1,"clone":true,"glow":[60,200,200,0.3]},{"id":"champignon","name":"Champignon","cat":"vivant","state":"solid","color":[210,170,140],"var":0.2,"dens":8,"cond":0.1,"cap":2,"glow":[180,255,200,0.25],"blast":0.1,"fuel":{"t":200,"burn":50,"heat":550,"res":"cendre","resP":0.6,"smoke":0.05,"flame":0.05}},{"id":"algue","name":"Algue","cat":"vivant","state":"solid","color":[30,150,110],"var":0.25,"dens":9,"cond":0.1,"cap":2,"blast":0.1,"fuel":{"t":260,"burn":40,"heat":500,"res":"cendre","resP":0.5,"smoke":0.08,"flame":0.04}},{"id":"poisson","name":"Poisson","cat":"vivant","state":"solid","color":[255,150,60],"var":0.2,"dens":9.5,"cond":0.2,"cap":2,"life":250,"swim":true,"blast":0.1}],"reactions":{"_doc":"a,b = matériaux (id, @solid/@powder/@liquid/@gas/@fuel, ou * = tout sauf mur/antimatière). to=[résultat a, résultat b] ('=' garde, 'vide', ou '@explode:rayon'). chance = proba par contact et par pas. prio = priorité (la plus haute teste en premier). heat=[Δ°C a, Δ°C b]. cost=[coût a, coût b] retiré à la 'vie' (force de l'acide...). dir = up/down/side : position du voisin b par rapport à a. minT/maxT = température de a. req = matériau devant toucher a. fx = effet visuel ou @refill/@tint. sym:false = réaction à sens unique. Chaque cellule ne réagit qu'une fois par pas, et chaque réaction a sa propre probabilité : pas de déclenchement à chaque image.","reactions":[{"a":"antimatiere","b":"*","to":["vide","vide"],"chance":1,"prio":100,"fx":"annihilate"},{"a":"gaz_explosif","b":"feu","to":["@explode:6","="],"chance":1,"prio":60},{"a":"gaz_explosif","b":"plasma","to":["@explode:6","="],"chance":1,"prio":60},{"a":"gaz_explosif","b":"lave","to":["@explode:6","="],"chance":0.8,"prio":60},{"a":"gaz_explosif","b":"electricite","to":["@explode:6","="],"chance":1,"prio":60},{"a":"eau","b":"lave","to":["vapeur","pierre"],"chance":0.5,"prio":50,"fx":"steam","heat":[0,-400]},{"a":"eau_salee","b":"lave","to":["vapeur","pierre"],"chance":0.5,"prio":50,"fx":"steam","heat":[0,-400]},{"a":"eau","b":"metal_fondu","to":["vapeur","metal"],"chance":0.4,"prio":50,"fx":"steam"},{"a":"eau","b":"verre_fondu","to":["vapeur","verre"],"chance":0.4,"prio":50,"fx":"steam"},{"a":"eau","b":"plasma","to":["vapeur","vide"],"chance":0.6,"prio":50,"fx":"steam"},{"a":"eau","b":"feu","to":["=","vide"],"chance":0.5,"prio":50,"fx":"steam","heat":[-10,0]},{"a":"eau","b":"electricite","to":["=","="],"chance":0.2,"prio":40,"fx":"bubble"},{"a":"lave","b":"glace","to":["=","vapeur"],"chance":0.4,"prio":45,"fx":"steam"},{"a":"feu","b":"glace","to":["vapeur","eau"],"chance":0.25,"prio":45,"fx":"steam"},{"a":"feu","b":"neige","to":["vide","eau"],"chance":0.3,"prio":45,"fx":"steam"},{"a":"gaz_froid","b":"feu","to":["=","vide"],"chance":0.3,"prio":45},{"a":"plasma","b":"metal","to":["=","metal_fondu"],"chance":0.25,"prio":40,"fx":"spark"},{"a":"plasma","b":"sable","to":["=","verre"],"chance":0.3,"prio":40,"fx":"spark"},{"a":"plasma","b":"pierre","to":["=","lave"],"chance":0.05,"prio":40,"fx":"spark"},{"a":"plasma","b":"poudre_metal","to":["=","metal_fondu"],"chance":0.4,"prio":40},{"a":"lave","b":"sable","to":["=","verre_fondu"],"chance":0.15,"prio":30,"fx":"spark"},{"a":"feu","b":"sable","to":["=","="],"chance":0.5,"prio":20,"heat":[0,35]},{"a":"lave","b":"pierre","to":["=","="],"chance":0.5,"prio":20,"heat":[0,60]},{"a":"lave","b":"@fuel","to":["=","="],"chance":0.4,"prio":20,"heat":[0,100]},{"a":"feu","b":"@fuel","to":["=","="],"chance":0.6,"prio":20,"heat":[0,120]},{"a":"electricite","b":"@fuel","to":["=","="],"chance":0.3,"prio":20,"heat":[0,90],"fx":"spark"},{"a":"electricite","b":"eau_salee","to":["=","="],"chance":0.2,"prio":20,"fx":"bubble"},{"a":"eau","b":"terre","to":["vide","boue"],"chance":0.1,"prio":30},{"a":"eau","b":"sable","to":["vide","sable_humide"],"chance":0.04,"prio":30},{"a":"eau","b":"sel","to":["eau_salee","vide"],"chance":0.06,"prio":30,"fx":"bubble"},{"a":"eau","b":"cendre","to":["boue","vide"],"chance":0.03,"prio":30},{"a":"eau","b":"glace","to":["=","="],"chance":0.2,"prio":30,"heat":[-15,5]},{"a":"eau","b":"acide","to":["=","="],"chance":0.1,"prio":30,"fx":"bubble","heat":[6,6],"cost":[0,3]},{"a":"eau","b":"gel","to":["=","gel"],"chance":0.01,"prio":30},{"a":"eau","b":"gaz_froid","to":["glace","vide"],"chance":0.08,"prio":30},{"a":"eau","b":"plante","to":["vide","="],"chance":0.03,"prio":30,"fx":"@refill","sym":false},{"a":"plante","b":"eau","to":["=","vide"],"chance":0.03,"prio":30,"fx":"@refill","sym":false},{"a":"acide","b":"metal","to":["=","vide"],"chance":0.02,"prio":30,"cost":[8,0],"fx":"bubble"},{"a":"acide","b":"pierre","to":["=","vide"],"chance":0.012,"prio":30,"cost":[10,0],"fx":"bubble"},{"a":"acide","b":"bois","to":["=","vide"],"chance":0.08,"prio":30,"cost":[6,0],"fx":"bubble"},{"a":"acide","b":"terre","to":["=","vide"],"chance":0.06,"prio":30,"cost":[5,0],"fx":"bubble"},{"a":"acide","b":"sable","to":["=","vide"],"chance":0.04,"prio":30,"cost":[5,0],"fx":"bubble"},{"a":"acide","b":"plante","to":["=","vide"],"chance":0.1,"prio":30,"cost":[4,0],"fx":"bubble"},{"a":"acide","b":"glace","to":["=","eau"],"chance":0.1,"prio":30,"cost":[4,0],"fx":"bubble"},{"a":"acide","b":"poudre_metal","to":["=","vide"],"chance":0.08,"prio":30,"cost":[4,0],"fx":"bubble"},{"a":"vapeur","b":"glace","to":["eau","="],"chance":0.3,"prio":30,"fx":"drop"},{"a":"vapeur","b":"gaz_froid","to":["eau","="],"chance":0.3,"prio":30,"fx":"drop"},{"a":"neige","b":"neige","to":["glace","="],"chance":0.0003,"prio":10,"dir":"up","sym":false},{"a":"graine","b":"boue","to":["plante","="],"chance":0.02,"prio":30,"sym":false},{"a":"graine","b":"terre","to":["plante","="],"chance":0.01,"prio":30,"req":"eau","sym":false},{"a":"gel","b":"@powder","to":["=","vide"],"chance":0.05,"prio":20,"fx":"absorb","sym":false},{"a":"cristal","b":"fluo","to":["=","cristal"],"chance":0.01,"prio":30,"fx":"spark"},{"a":"fluo","b":"@solid","to":["=","="],"chance":0.08,"prio":10,"fx":"@tint","sym":false},{"a":"fluo","b":"@powder","to":["=","="],"chance":0.08,"prio":10,"fx":"@tint","sym":false},{"a":"@igniter","b":"hydrogene","to":["=","@explode:4"],"chance":1,"prio":60},{"a":"@igniter","b":"poudre_noire","to":["=","@explode:3"],"chance":1,"prio":60},{"a":"@igniter","b":"dynamite","to":["=","@explode:9"],"chance":1,"prio":60},{"a":"oxygene","b":"feu","to":["feu","="],"chance":0.1,"prio":15},{"a":"virus","b":"plante","to":["=","virus"],"chance":0.05,"prio":20,"sym":false},{"a":"virus","b":"graine","to":["=","virus"],"chance":0.08,"prio":20,"sym":false},{"a":"virus","b":"bois","to":["=","virus"],"chance":0.015,"prio":20,"sym":false},{"a":"virus","b":"boue","to":["=","virus"],"chance":0.02,"prio":20,"sym":false},{"a":"acide","b":"virus","to":["=","vide"],"chance":0.2,"prio":30,"cost":[3,0],"fx":"bubble"},{"a":"metal","b":"eau","to":["rouille","="],"chance":0.0008,"prio":5,"sym":false},{"a":"metal","b":"eau_salee","to":["rouille","="],"chance":0.004,"prio":5,"sym":false},{"a":"sodium","b":"eau","to":["@explode:3","hydrogene"],"chance":0.4,"prio":50},{"a":"sodium","b":"eau_salee","to":["@explode:3","hydrogene"],"chance":0.4,"prio":50},{"a":"sodium","b":"acide","to":["@explode:3","="],"chance":0.4,"prio":50},{"a":"chaux","b":"eau","to":["chaux_eteinte","vide"],"chance":0.1,"prio":30,"heat":[160,0],"fx":"steam"},{"a":"bicarbonate","b":"vinaigre","to":["co2","eau"],"chance":0.2,"prio":30,"fx":"bubble"},{"a":"ciment","b":"eau","to":["beton","vide"],"chance":0.02,"prio":30},{"a":"sucre","b":"eau","to":["vide","sirop"],"chance":0.05,"prio":30,"fx":"bubble"},{"a":"sel","b":"glace","to":["vide","eau_salee"],"chance":0.05,"prio":30,"heat":[0,-30]},{"a":"co2","b":"feu","to":["=","vide"],"chance":0.4,"prio":45},{"a":"co2","b":"plasma","to":["=","vide"],"chance":0.2,"prio":45},{"a":"charbon","b":"plasma","to":["=","diamant"],"chance":0.02,"prio":40},{"a":"lave","b":"azote","to":["obsidienne","gaz_froid"],"chance":0.5,"prio":45},{"a":"lave","b":"eau_salee","to":["=","vapeur"],"chance":0.3,"prio":45,"fx":"steam"},{"a":"neon","b":"electricite","to":["=","="],"chance":0.1,"prio":20,"fx":"spark"},{"a":"uranium","b":"eau","to":["=","="],"chance":0.1,"prio":10,"heat":[0,12]},{"a":"puits","b":"*","to":["=","vide"],"chance":0.6,"prio":90,"sym":false,"fx":"absorb"},{"a":"champignon","b":"bois","to":["=","champignon"],"chance":0.01,"prio":20,"sym":false},{"a":"champignon","b":"boue","to":["=","champignon"],"chance":0.02,"prio":20,"sym":false},{"a":"champignon","b":"plante","to":["=","champignon"],"chance":0.01,"prio":20,"sym":false},{"a":"algue","b":"eau","to":["=","algue"],"chance":0.004,"prio":20,"sym":false},{"a":"poisson","b":"algue","to":["=","vide"],"chance":0.05,"prio":20,"sym":false},{"a":"acide","b":"poisson","to":["=","vide"],"chance":0.2,"prio":30,"cost":[3,0],"fx":"bubble"},{"a":"acide","b":"champignon","to":["=","vide"],"chance":0.1,"prio":30,"cost":[3,0],"fx":"bubble"},{"a":"acide","b":"algue","to":["=","vide"],"chance":0.1,"prio":30,"cost":[3,0],"fx":"bubble"},{"a":"acide","b":"cuivre","to":["=","vide"],"chance":0.03,"prio":30,"cost":[6,0],"fx":"bubble"},{"a":"acide","b":"beton","to":["=","vide"],"chance":0.006,"prio":30,"cost":[8,0],"fx":"bubble"},{"a":"@igniter","b":"nitro","to":["=","@explode:7"],"chance":1,"prio":60},{"a":"@igniter","b":"bombe","to":["=","@explode:15"],"chance":0.6,"prio":60},{"a":"@igniter","b":"poussiere","to":["=","="],"chance":0.6,"prio":60,"heat":[0,400]},{"a":"@igniter","b":"vapeur_alcool","to":["=","="],"chance":1,"prio":60,"heat":[0,400]}]}};
+(()=>{
+// ---- world.js ----
+// world.js — grille, tables de matériaux compilées depuis materials.json, limites du monde.
+const EMPTY = 0, SOLID = 1, POWDER = 2, LIQUID = 3, GAS = 4, ENERGY = 5;
+const STATES = { empty: EMPTY, solid: SOLID, powder: POWDER, liquid: LIQUID, gas: GAS, energy: ENERGY };
+const AMBIENT = 20;
+const F_BURN = 1; // drapeau : la cellule brûle
+
+// ---- réglages de réalisme (modifiables en jeu) ----
+const SIM = {};
+const FLAGS = [
+  ['gravity', 'Chute accélérée (gravité réaliste)'], ['repose', 'Angle de talus des poudres'], ['tvisc', 'Viscosité selon la température'],
+  ['pressure', 'Pression hydrostatique (vases communicants)'], ['convection', "Convection de l'air chaud"], ['thermalGas', 'Flottabilité des gaz selon la température'],
+  ['latent', 'Chaleur latente (ébullition, gel, fusion)'], ['evap', "Évaporation de l'eau chaude"], ['oxygen', "Le feu a besoin d'air"],
+  ['blastPush', 'Souffle des explosions'], ['elec', 'Électricité réaliste (résistance, électrolyse)']];
+const ALL = FLAGS.map(f => f[0]);
+const PRESETS = {
+  eco: { label: 'Léger', cells: 40000, vmax: 1, fx: 0.5, glow: false, on: [] },
+  normal: { label: 'Normal', cells: 65000, vmax: 3, fx: 1, glow: true, on: ['gravity', 'repose', 'tvisc', 'convection', 'thermalGas', 'blastPush'] },
+  realiste: { label: 'Réaliste', cells: 110000, vmax: 5, fx: 1, glow: true, on: ALL },
+  ultra: { label: 'Ultra', cells: 200000, vmax: 8, fx: 1, glow: true, on: ALL },
+};
+function applyPreset(name) {
+  const p = PRESETS[name] || PRESETS.normal;
+  for (const k of ALL) SIM[k] = p.on.includes(k);
+  Object.assign(SIM, { vmax: p.vmax, cells: p.cells, fx: p.fx, glow: p.glow, preset: name });
+}
+applyPreset('normal');
+
+// ---- générateur aléatoire rapide (xorshift32) ----
+let s = 2463534242;
+const rnd = () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return s >>> 0; };
+const rf = () => (rnd() & 0xffff) / 65536; // flottant [0,1[
+
+// ---- tables des matériaux (remplies par initMaterials) ----
+const M = { list: [], id: {}, n: 0 };
+const T = {}; // tableaux typés par propriété
+
+function initMaterials(list) {
+  M.list = list; M.n = list.length; M.id = {};
+  list.forEach((m, i) => { M.id[m.id] = i; m.index = i; });
+  const n = M.n, mk = (C, f) => { const a = new C(n); list.forEach((m, i) => a[i] = f(m)); return a; };
+  const st = m => STATES[m.state] ?? EMPTY;
+  T.state = mk(Uint8Array, st);
+  T.dens = mk(Float32Array, m => m.dens ?? 0);
+  T.visc = mk(Float32Array, m => m.visc ?? 0);
+  T.flow = mk(Uint8Array, m => m.flow ?? 1);
+  T.fall = mk(Float32Array, m => m.fall ?? 1);
+  T.cond = mk(Float32Array, m => m.cond ?? 0.1);
+  T.cap = mk(Float32Array, m => m.cap ?? 1);
+  T.temp0 = mk(Int16Array, m => m.temp ?? AMBIENT);
+  T.econd = mk(Float32Array, m => m.econd === true ? 1 : (m.econd || 0));
+  T.blast = mk(Float32Array, m => m.blast ?? 0.3);
+  T.buoy = mk(Uint8Array, m => m.buoy ? 1 : 0);
+  T.slip = mk(Float32Array, m => m.slip ?? 0);
+  T.mag = mk(Uint8Array, m => m.mag ? 1 : 0);
+  T.magnet = mk(Uint8Array, m => m.magnet ? 1 : 0);
+  T.cohesion = mk(Uint8Array, m => m.cohesion ? 1 : 0);
+  T.mix = mk(Uint8Array, m => m.mix ? 1 : 0);
+  T.wind = mk(Float32Array, m => m.wind ?? 0);
+  T.life0 = mk(Uint8Array, m => m.life ?? 0);
+  T.lifespan = mk(Uint8Array, m => m.lifespan ? 1 : 0);
+  T.vanish = mk(Float32Array, m => m.vanish ?? 0);
+  T.grow = mk(Float32Array, m => m.grow ?? 0);
+  T.immune = mk(Uint8Array, m => m.immune ? 1 : 0);
+  T.sparkIgnite = mk(Uint8Array, m => m.sparkIgnite ? 1 : 0);
+  T.fire = mk(Uint8Array, m => m.fire ? 1 : 0);
+  T.electric = mk(Uint8Array, m => m.electric ? 1 : 0);
+  T.hasFuel = mk(Uint8Array, m => m.fuel ? 1 : 0);
+  T.var = mk(Float32Array, m => m.var ?? 0);
+  T.repose = mk(Float32Array, m => m.repose ?? 1);
+  T.tvisc = mk(Uint8Array, m => m.tvisc ? 1 : 0);
+  T.latent = mk(Float32Array, m => m.latent ?? 0);
+  T.evap = mk(Uint8Array, m => m.evap ? 1 : 0);
+  T.electro = mk(Uint8Array, m => m.electro ? 1 : 0);
+  T.emitMat = mk(Int16Array, m => m.emit ? M.id[m.emit.mat] : -1);
+  T.emitP = mk(Float32Array, m => m.emit ? m.emit.chance : 0);
+  T.emitDir = mk(Uint8Array, m => m.emit ? ({ around: 0, down: 1, up: 2 }[m.emit.dir || 'around']) : 0);
+  T.clone = mk(Uint8Array, m => m.clone ? 1 : 0);
+  T.swim = mk(Uint8Array, m => m.swim ? 1 : 0);
+  // transitions : cible = index matériau, ou code spécial (>=1000 : explosion de rayon code-1000)
+  const tgt = k => { if (k == null) return -1; if (k[0] === '@') return 1000 + parseInt(k.split(':')[1] || '5', 10); return M.id[k]; };
+  T.hiT = mk(Int16Array, m => m.hi ? m.hi.t : 32000); T.hiTo = mk(Int16Array, m => m.hi ? tgt(m.hi.to) : -1);
+  T.loT = mk(Int16Array, m => m.lo ? m.lo.t : -32000); T.loTo = mk(Int16Array, m => m.lo ? tgt(m.lo.to) : -1);
+  T.endTo = mk(Int16Array, m => m.to ? tgt(m.to) : 0); T.endP = mk(Float32Array, m => m.toP ?? 1);
+  T.spent = mk(Int16Array, m => m.spent ? M.id[m.spent] : 0);
+  T.fuelT = mk(Int16Array, m => m.fuel ? m.fuel.t : 32000);
+  T.fuelBurn = mk(Uint8Array, m => m.fuel ? m.fuel.burn : 0);
+  T.fuelHeat = mk(Int16Array, m => m.fuel ? m.fuel.heat : 0);
+  T.fuelRes = mk(Int16Array, m => m.fuel ? M.id[m.fuel.res] : 0);
+  T.fuelResP = mk(Float32Array, m => m.fuel ? m.fuel.resP ?? 0 : 0);
+  T.fuelSmoke = mk(Float32Array, m => m.fuel ? m.fuel.smoke : 0);
+  T.fuelFlame = mk(Float32Array, m => m.fuel ? m.fuel.flame : 0);
+  M.VAPEUR = M.id.vapeur; M.HYDROGENE = M.id.hydrogene; M.OXYGENE = M.id.oxygene; M.FEU = M.id.feu; M.FUMEE = M.id.fumee; M.CENDRE_ID = M.id.cendre; M.CENDRE = M.id.cendre; M.PLANTE = M.id.plante;
+}
+
+// ---- grille ----
+const G = { W: 0, H: 0, tick: 0, vel: null, pres: null, type: null, temp: null, life: null, flag: null, col: null, upd: null, charge: null, tint: null, count: 0 };
+const mkArrays = (n) => ({ vel: new Uint8Array(n), pres: new Uint8Array(n), type: new Uint8Array(n), temp: new Int16Array(n).fill(AMBIENT), life: new Uint8Array(n), flag: new Uint8Array(n), col: new Uint8Array(n), upd: new Uint8Array(n), charge: new Uint8Array(n), tint: new Uint8Array(n) });
+
+function resizeWorld(w, h) {
+  const old = { ...G }, a = mkArrays(w * h);
+  if (old.type) { // conserve le contenu, ancré en bas à gauche
+    const dy = h - old.H, mw = Math.min(old.W, w);
+    for (let y = 0; y < old.H; y++) {
+      const ny = y + dy; if (ny < 0 || ny >= h) continue;
+      for (const k in a) a[k].set(old[k].subarray(y * old.W, y * old.W + mw), ny * w);
+    }
+  }
+  Object.assign(G, a, { W: w, H: h });
+  addWalls();
+}
+function remapWorld(w, h) { // nouvelle résolution : le contenu est rééchantillonné (plus proche voisin)
+  if (!G.type) return resizeWorld(w, h);
+  const old = { ...G }, a = mkArrays(w * h);
+  for (let y = 0; y < h; y++) { const sy = Math.min(old.H - 1, Math.floor(y * old.H / h)); for (let x = 0; x < w; x++) { const sx = Math.min(old.W - 1, Math.floor(x * old.W / w)), d = y * w + x, s = sy * old.W + sx; for (const k of ['type', 'temp', 'life', 'flag', 'col', 'charge', 'tint']) a[k][d] = old[k][s]; } }
+  Object.assign(G, a, { W: w, H: h });
+}
+// mode « monde » : la grille est indépendante de l'écran (grande carte) ; la caméra n'en montre qu'une fenêtre
+const WORLD = { on: false, onLoad: null };
+const CAM = { x: 0, y: 0, cs: 4, base: 4, vw: 0, vh: 0 };
+function newWorld(w, h) { Object.assign(G, mkArrays(w * h), { W: w, H: h, tick: 0 }); G.count = 0; }
+function clearWorld() { const a = mkArrays(G.W * G.H); Object.assign(G, a); G.count = 0; addWalls(); }
+function addWalls() { /* le monde est borné par ses limites : aucune particule ne sort de la grille */ }
+
+const inb = (x, y) => x >= 0 && y >= 0 && x < G.W && y < G.H;
+
+// place un matériau dans la cellule i (initialise température, vie, couleur)
+function setCell(i, m) {
+  G.type[i] = m; G.temp[i] = T.temp0[m]; G.life[i] = T.life0[m] ? T.life0[m] : (T.lifespan[m] ? 20 + (rnd() % 25) : 0);
+  G.flag[i] = 0; G.col[i] = rnd() & 31; G.charge[i] = 0; G.tint[i] = 0; G.vel[i] = 0; G.upd[i] = G.tick;
+}
+function killCell(i) { G.type[i] = 0; G.vel[i] = 0; G.flag[i] = 0; G.life[i] = 0; G.charge[i] = 0; G.tint[i] = 0; }
+
+// échange deux cellules (toutes les couches)
+function swap(i, j) {
+  const g = G; let t;
+  t = g.type[i]; g.type[i] = g.type[j]; g.type[j] = t;
+  t = g.temp[i]; g.temp[i] = g.temp[j]; g.temp[j] = t;
+  t = g.life[i]; g.life[i] = g.life[j]; g.life[j] = t;
+  t = g.flag[i]; g.flag[i] = g.flag[j]; g.flag[j] = t;
+  t = g.col[i]; g.col[i] = g.col[j]; g.col[j] = t;
+  t = g.charge[i]; g.charge[i] = g.charge[j]; g.charge[j] = t;
+  t = g.tint[i]; g.tint[i] = g.tint[j]; g.tint[j] = t;
+  t = g.vel[i]; g.vel[i] = g.vel[j]; g.vel[j] = t;
+  g.upd[i] = g.upd[j] = g.tick;
+}
+// déplace i vers j vide (j perd son contenu)
+function moveTo(i, j) { swap(i, j); }
+
+// ---- fx.js ----
+// fx.js — effets visuels légers (étincelles, bulles, éclaboussures, fragments, ondes de choc). Réserve fixe : pas d'allocation.
+const MAX = 600, MAXR = 10;
+const fpx = new Float32Array(MAX), fpy = new Float32Array(MAX), fvx = new Float32Array(MAX), fvy = new Float32Array(MAX);
+const life = new Float32Array(MAX), life0 = new Float32Array(MAX), kind = new Uint8Array(MAX), size = new Float32Array(MAX);
+const col = new Array(MAX).fill('#fff');
+let n = 0, quality = 1;
+const rings = []; // ondes de choc : [x, y, rayon courant, rayon max, vie]
+
+const fxCount = () => n + rings.length;
+const setFxQuality = q => { quality = q; };
+
+// kinds : 0 étincelle, 1 bulle, 2 vapeur, 3 fumée, 4 goutte, 5 fragment, 6 éclat lumineux
+function add(k, x, y, vxx, vyy, l, c, s) {
+  if (n >= MAX) return;
+  fpx[n] = x; fpy[n] = y; fvx[n] = vxx; fvy[n] = vyy; life[n] = life0[n] = l; kind[n] = k; col[n] = c; size[n] = s; n++;
+}
+const r = (a, b) => a + Math.random() * (b - a);
+
+function spawnFx(name, x, y, k) {
+  if (quality < 1 && Math.random() > quality) return;
+  switch (name) {
+    case 'spark': for (let i = 0; i < 2 + k; i++) add(0, x + .5, y + .5, r(-1.2, 1.2), r(-1.8, -.2), r(8, 18), Math.random() < .5 ? '#fff3a0' : '#ffc040', 1); break;
+    case 'bubble': add(1, x + r(0, 1), y, r(-.05, .05), r(-.25, -.1), r(30, 60), '#cfe8ff', r(1, 1.8)); break;
+    case 'steam': add(2, x + r(0, 1), y, r(-.1, .1), r(-.3, -.12), r(30, 55), '#dfe6ee', r(1.5, 2.5)); break;
+    case 'smoke': add(3, x + r(0, 1), y, r(-.1, .1), r(-.2, -.08), r(40, 70), '#555a60', r(1.5, 2.5)); break;
+    case 'drop': add(4, x + r(0, 1), y, 0, r(.1, .3), r(14, 24), '#6aa8ff', 1); break;
+    case 'absorb': add(1, x + r(0, 1), y, 0, -.1, 20, '#e6a0e0', 1.2); break;
+    case 'splash': for (let i = 0; i < 3; i++) add(4, x + .5, y, r(-.9, .9), r(-1.4, -.5), r(14, 26), '#6aa8ff', 1); break;
+    case 'debris': for (let i = 0; i < 3; i++) add(5, x + .5, y + .5, r(-1.6, 1.6), r(-2, -.3), r(25, 50), Math.random() < .5 ? '#8a8a94' : '#6b5238', 1.2); break;
+    case 'annihilate':
+      for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, s = r(.4, 2); add(0, x, y, Math.cos(a) * s, Math.sin(a) * s, r(12, 28), '#ffffff', 1.3); }
+      add(6, x, y, 0, 0, 14, '#ffffff', 9); if (rings.length < MAXR) rings.push([x, y, 1, 7, 14]); break;
+    case 'shock':
+      add(6, x, y, 0, 0, 12, '#fff0b0', k * 2.2);
+      if (rings.length < MAXR) rings.push([x, y, 1, k * 1.8, 18]);
+      for (let i = 0; i < 10; i++) { const a = Math.random() * 6.28, s = r(.5, 2.4); add(0, x, y, Math.cos(a) * s, Math.sin(a) * s - .3, r(14, 30), '#ffb040', 1.3); }
+      break;
+  }
+}
+
+function updateFx() {
+  for (let i = 0; i < n;) {
+    life[i]--;
+    if (life[i] <= 0) { n--; fpx[i] = fpx[n]; fpy[i] = fpy[n]; fvx[i] = fvx[n]; fvy[i] = fvy[n]; life[i] = life[n]; life0[i] = life0[n]; kind[i] = kind[n]; col[i] = col[n]; size[i] = size[n]; continue; }
+    const k = kind[i];
+    if (k === 0 || k === 4 || k === 5) fvy[i] += .09; // gravité
+    if (k === 1 || k === 2 || k === 3) fvx[i] += (Math.random() - .5) * .04; // turbulence
+    fpx[i] += fvx[i]; fpy[i] += fvy[i]; i++;
+  }
+  for (let j = rings.length - 1; j >= 0; j--) { const q = rings[j]; q[2] += (q[3] - q[2]) * .25 + .3; if (--q[4] <= 0) rings.splice(j, 1); }
+}
+
+function drawFx(ctx, cs, ox = 0, oy = 0) {
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  for (let i = 0; i < n; i++) {
+    const a = life[i] / life0[i], k = kind[i];
+    ctx.globalAlpha = k === 0 || k === 6 ? Math.min(1, a * 1.5) : k >= 1 && k <= 3 ? a * .6 : Math.min(1, a * 2);
+    ctx.fillStyle = col[i];
+    if (k === 1) { ctx.strokeStyle = col[i]; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc((fpx[i] - ox) * cs, (fpy[i] - oy) * cs, size[i] * cs * .7, 0, 6.283); ctx.stroke(); }
+    else if (k === 6) { ctx.beginPath(); ctx.arc((fpx[i] - ox) * cs, (fpy[i] - oy) * cs, size[i] * cs * (1.4 - a * .5), 0, 6.283); ctx.fill(); }
+    else { const s = Math.max(1.5, size[i] * cs * (k === 2 || k === 3 ? 1.2 - a * .2 : .6)); ctx.fillRect((fpx[i] - ox) * cs - s / 2, (fpy[i] - oy) * cs - s / 2, s, s); }
+  }
+  ctx.strokeStyle = '#ffe9a8';
+  for (const q of rings) { ctx.globalAlpha = q[4] / 18; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc((q[0] - ox) * cs, (q[1] - oy) * cs, q[2] * cs, 0, 6.283); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+const clearFx = () => { n = 0; rings.length = 0; };
+
+// ---- physics.js ----
+// physics.js — gravité (avec accélération), collisions, écoulement, viscosité, pression, flottaison, magnétisme, pousse.
+
+
+
+const maxV = () => SIM.gravity ? SIM.vmax : 1;
+
+// Une particule i s'enfonce dans le liquide d : le liquide est repoussé sur le côté (ou jaillit
+// en surface) au lieu d'être téléporté à la place du grain.
+function sink(i, d) {
+  const W = G.W, type = G.type, x = d % W;
+  let sd = rnd() & 1 ? 1 : -1;
+  for (let p = 0; p < 2; p++) {
+    for (let k = 1; k <= 10; k++) {
+      const nx = x + sd * k; if (nx < 0 || nx >= W) break;
+      const j = d + sd * k, tj = type[j];
+      if (tj === 0) { swap(d, j); swap(i, d); return; }
+      if (T.state[tj] !== LIQUID) break;
+    }
+    sd = -sd;
+  }
+  if (d >= W) {
+    for (let p = 0; p < 2; p++) {
+      const nx = x + sd;
+      if (nx >= 0 && nx < W && type[d - W + sd] === 0) { swap(d, d - W + sd); swap(i, d); return; }
+      sd = -sd;
+    }
+  }
+  swap(i, d);
+}
+
+// Après une chute verticale : la particule accélère et poursuit sa chute à travers le vide.
+function settle(j) {
+  const W = G.W, size = W * G.H, mv = maxV(), tp = G.type;
+  if (j + W < size && T.state[tp[j + W]] === LIQUID) { G.vel[j] >>= 1; return; } // freinage dans un liquide
+  let v = G.vel[j];
+  for (let k = 0; k < v; k++) { const b = j + W; if (b >= size || tp[b] !== 0) break; swap(j, b); j = b; }
+  G.vel[j] = v + 1 < mv ? v + 1 : mv - 1;
+}
+
+// tente de faire tomber la poudre i vers j ; renvoie la nouvelle position, i si "ralentie", ou -1
+function tryDown(i, j, t) {
+  const b = G.type[j];
+  if (b === 0) { swap(i, j); return j; }
+  const bs = T.state[b];
+  if (bs === LIQUID && T.dens[b] < T.dens[t]) {
+    if (rf() < 0.15 + T.visc[b] * 0.8) return i; // freinage visqueux
+    const v = G.vel[i], x = j % G.W, y = (j / G.W) | 0;
+    if (G.type[j - G.W] === 0) for (let k = 0, n = Math.min(3, 1 + (v >> 1)); k < n; k++) if (rf() < 0.5) spawnFx('splash', x, y, 1);
+    sink(i, j); return j;
+  }
+  if ((bs === GAS || bs === ENERGY) && T.dens[b] < T.dens[t]) { swap(i, j); return j; }
+  return -1;
+}
+
+const deeper = (j, k) => { for (let q = 1; q <= k; q++) { const b = j + q * G.W; if (b >= G.W * G.H || G.type[b] !== 0) return false; } return true; };
+
+function powder(i, x, y, t) {
+  const W = G.W;
+  if (T.fall[t] < 1 && rf() > T.fall[t]) return false;
+  if (T.mag[t] && magnetPull(i, x, y)) return true;
+  if (y >= G.H - 1) { G.vel[i] = 0; return false; }
+  const d = i + W;
+  let r = tryDown(i, d, t);
+  if (r >= 0) { if (r !== i) settle(r); return true; }
+  G.vel[i] = 0;
+  // éboulement en diagonale ; l'angle de talus dépend du matériau : une poudre "collante" (terre, sable humide, neige)
+  // ne glisse que si la colonne voisine est 1 ou 2 cellules plus basse (talus plus raide)
+  const rep = SIM.repose ? T.repose[t] : 1, need = rep >= 0.45 ? 0 : rep >= 0.2 ? 1 : 2;
+  const sd = rnd() & 1 ? 1 : -1;
+  if (x + sd >= 0 && x + sd < W && deeper(d + sd, need) && tryDown(i, d + sd, t) >= 0) return true;
+  if (x - sd >= 0 && x - sd < W && deeper(d - sd, need) && tryDown(i, d - sd, t) >= 0) return true;
+  const sl = T.slip[G.type[d]];
+  if (sl > 0 && rf() < sl) {
+    const sd = rnd() & 1 ? 1 : -1;
+    if (x + sd >= 0 && x + sd < W && G.type[i + sd] === 0) { swap(i, i + sd); return true; }
+  }
+  return false;
+}
+
+function fallLiquid(i, j, t) {
+  const b = G.type[j];
+  if (b === 0) { swap(i, j); return j; }
+  const bs = T.state[b];
+  if ((bs === LIQUID || bs === GAS || bs === ENERGY) && T.dens[b] < T.dens[t]) { swap(i, j); return j; }
+  return -1;
+}
+
+function liquid(i, x, y, t) {
+  const W = G.W, type = G.type;
+  let v = T.visc[t];
+  if (SIM.tvisc && T.tvisc[t]) { // plus froid = plus visqueux (lave, verre, métal fondus)
+    const lo = T.loT[t], hot = T.temp0[t], k = Math.max(0, Math.min(1, (G.temp[i] - lo) / (hot - lo)));
+    v = Math.min(0.985, 1 - (1 - v) * k);
+  }
+  if (v > 0 && rf() < v) return false;
+  if (y < G.H - 1) {
+    const d = i + W;
+    let r = fallLiquid(i, d, t); if (r >= 0) { settle(r); return true; }
+    G.vel[i] = 0;
+    const sd = rnd() & 1 ? 1 : -1;
+    if (x + sd >= 0 && x + sd < W && type[i + sd] === 0 && fallLiquid(i, d + sd, t) >= 0) return true;
+    if (x - sd >= 0 && x - sd < W && type[i - sd] === 0 && fallLiquid(i, d - sd, t) >= 0) return true;
+  }
+  const p = SIM.pressure ? G.pres[i] : 0;
+  const flow = T.flow[t] + (p ? Math.min(p, 8) * 2 : 0);
+  let sd = rnd() & 1 ? 1 : -1;
+  if (T.cohesion[t]) { // tension de surface : les gouttes restent groupées
+    let n = 0; if (x > 0 && type[i - 1] === t) n++; if (x < W - 1 && type[i + 1] === t) n++;
+    if (n >= 1 && rf() < 0.85) return false;
+  }
+  if (T.mix[t] && x + sd >= 0 && x + sd < W) { // diffusion entre liquides miscibles
+    const b = type[i + sd]; if (b !== t && T.mix[b] && rf() < 0.05) { swap(i, i + sd); return true; }
+  }
+  for (let q = 0; q < 2; q++) {
+    let far = -1;
+    for (let k = 1; k <= flow; k++) { const nx = x + sd * k; if (nx < 0 || nx >= W || type[i + sd * k] !== 0) break; far = i + sd * k; }
+    if (far >= 0) { swap(i, far); return true; }
+    sd = -sd;
+  }
+  return false;
+}
+
+function gas(i, x, y, t) {
+  const W = G.W, H = G.H, type = G.type, d0 = T.dens[t];
+  let dn = d0;
+  if (SIM.thermalGas && d0 !== 0) dn += (AMBIENT - G.temp[i]) * 0.012; // gaz chaud = plus léger
+  if (d0 === 0 || rnd() % 4 === 0) { // agitation / diffusion latérale
+    const dx = (rnd() % 3) - 1, dy = d0 === 0 ? (rnd() % 3) - 1 : 0, nx = x + dx, ny = y + dy;
+    if ((dx || dy) && nx >= 0 && nx < W && ny >= 0 && ny < H) { const j = ny * W + nx; if (type[j] === 0) { swap(i, j); return true; } }
+    if (d0 === 0) return false;
+  }
+  const dir = dn < 0 ? -1 : 1, ny = y + dir; if (ny < 0 || ny >= H) return false;
+  const sd = rnd() & 1 ? 1 : -1;
+  for (let k = 0; k < 3; k++) {
+    const dx = k === 0 ? 0 : (k === 1 ? sd : -sd), nx = x + dx; if (nx < 0 || nx >= W) continue;
+    const j = ny * W + nx, b = type[j], bs = T.state[b];
+    if (b === 0 || ((bs === LIQUID || bs === GAS) && (dir < 0 ? T.dens[b] > dn : T.dens[b] < dn))) { swap(i, j); return true; }
+  }
+  return false;
+}
+
+function energy(i, x, y, t) {
+  const W = G.W, H = G.H, dn = T.dens[t];
+  if (T.fire[t] && dn > -5 && y < H - 1) { // la flamme s'accroche aux combustibles
+    const b = G.type[i + W]; if ((T.hasFuel[b] || T.sparkIgnite[b]) && rf() < 0.95) return true;
+  }
+  const n = dn <= -5 ? 2 : 1;
+  for (let s = 0; s < n; s++) {
+    const dx = (rnd() % 3) - 1, dy = dn < 0 ? ((rnd() & 3) ? -1 : 0) : (rnd() % 3) - 1, nx = x + dx, ny = y + dy;
+    if (nx < 0 || nx >= W || ny < 0 || ny >= H || (!dx && !dy)) continue;
+    const j = ny * W + nx; if (G.type[j] === 0) { swap(i, j); i = j; x = nx; y = ny; }
+  }
+  return true;
+}
+
+// Poisson : nage au hasard dans un liquide ; hors de l'eau il tombe et finit par mourir.
+function swim(i, x, y, t) {
+  const W = G.W, H = G.H, type = G.type;
+  const nb = [y > 0 ? i - W : -1, y < H - 1 ? i + W : -1, x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1];
+  let wet = false; for (const j of nb) if (j >= 0 && T.state[type[j]] === LIQUID) { wet = true; break; }
+  if (wet) {
+    G.life[i] = T.life0[t];
+    if (rnd() % 3 === 0) {
+      const dx = (rnd() % 3) - 1, dy = (rnd() & 3) === 0 ? (rnd() % 3) - 1 : 0, nx = x + dx, ny = y + dy;
+      if ((dx || dy) && nx >= 0 && nx < W && ny >= 0 && ny < H) { const j = ny * W + nx; if (T.state[type[j]] === LIQUID) { swap(i, j); return true; } }
+    }
+    return false;
+  }
+  if (G.life[i] > 0) G.life[i]--; else { setCell(i, M.CENDRE_ID); return true; }
+  if (y < H - 1 && type[i + W] === 0) { swap(i, i + W); return true; }
+  return false;
+}
+
+function solid(i, x, y, t) {
+  if (T.swim[t]) return swim(i, x, y, t);
+  if (!T.buoy[t]) return false;
+  const W = G.W, H = G.H, type = G.type;
+  let n = 0;
+  if (x > 0 && T.state[type[i - 1]] === SOLID) n++;
+  if (x < W - 1 && T.state[type[i + 1]] === SOLID) n++;
+  if (y > 0 && T.state[type[i - W]] === SOLID) n++;
+  if (y < H - 1 && T.state[type[i + W]] === SOLID) n++;
+  if (n > 0) return false;
+  if (y > 0) { const a = type[i - W]; if (T.state[a] === LIQUID && T.dens[a] > T.dens[t] && rf() < 0.35) { swap(i, i - W); return true; } }
+  if (y < H - 1) {
+    const b = type[i + W], bs = T.state[b];
+    if (b === 0 || ((bs === LIQUID || bs === GAS) && T.dens[b] < T.dens[t])) { swap(i, i + W); return true; }
+    if (bs === LIQUID && rf() < 0.04) { const sd = rnd() & 1 ? 1 : -1; if (x + sd >= 0 && x + sd < W && type[i + sd] === 0) { swap(i, i + sd); return true; } }
+  }
+  return false;
+}
+
+// Magnétisme : cherche la magnétite la plus proche (rayon 7) et s'en rapproche ; collée, la poudre ne tombe plus.
+const MAGR = 7;
+function magnetPull(i, x, y) {
+  const W = G.W, H = G.H, type = G.type; let best = 999, bx = 0, by = 0;
+  for (let dy = -MAGR; dy <= MAGR; dy++) { const ny = y + dy; if (ny < 0 || ny >= H) continue;
+    for (let dx = -MAGR; dx <= MAGR; dx++) { const nx = x + dx; if (nx < 0 || nx >= W) continue;
+      if (T.magnet[type[ny * W + nx]]) { const d = dx * dx + dy * dy; if (d < best) { best = d; bx = dx; by = dy; } } } }
+  if (best === 999) return false;
+  if (best <= 2) return true;
+  const sx = Math.sign(bx), sy = Math.sign(by);
+  for (const [dx, dy] of [[sx, sy], [sx, 0], [0, sy]]) {
+    if (!dx && !dy) continue; const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+    const j = ny * W + nx, b = type[j];
+    if (b === 0 || T.state[b] === LIQUID || T.state[b] === GAS) { swap(i, j); return true; }
+  }
+  return false;
+}
+
+// Pousse des plantes : seules les pointes poussent, vers le haut avec un peu de dispersion.
+function growPlant(i, x, y, t) {
+  const l = G.life[i]; if (l < 2 || rf() > T.grow[t]) return;
+  const dx = (rnd() % 3) - 1, nx = x + dx, ny = y - 1; if (nx < 0 || nx >= G.W || ny < 0) return;
+  const j = ny * G.W + nx; if (G.type[j] !== 0) return;
+  setCell(j, t); G.life[j] = l - 1;
+  G.life[i] = (rnd() % 6 === 0) ? l - 2 : 0;
+}
+
+function moveCell(i, x, y) {
+  const t = G.type[i];
+  switch (T.state[t]) {
+    case POWDER: return powder(i, x, y, t);
+    case LIQUID: return liquid(i, x, y, t);
+    case GAS: return gas(i, x, y, t);
+    case ENERGY: return energy(i, x, y, t);
+    case SOLID: return solid(i, x, y, t);
+  }
+  return false;
+}
+
+// ---- fluid.js ----
+// fluid.js — vases communicants : les surfaces d'un même volume de liquide se mettent de niveau.
+// On repère chaque volume connecté (BFS), on cherche sa surface la plus haute et la plus basse,
+// et on transfère des cellules de l'une à l'autre (la masse est conservée).
+
+
+let seen = null, bfsQ = null, stamp = 0;
+
+function levelLiquids(rx0 = 0, ry0 = 0, rx1 = G.W, ry1 = G.H) {
+  const { W, H, type } = G, size = W * H;
+  if (!seen || seen.length !== size) { seen = new Int32Array(size); bfsQ = new Int32Array(size); stamp = 0; }
+  stamp++;
+  const st = T.state;
+  for (let sy = ry0; sy < ry1; sy++) for (let sx = rx0; sx < rx1; sx++) {
+    const s = sy * W + sx; if (st[type[s]] !== LIQUID || seen[s] === stamp) continue;
+    let head = 0, tail = 0, minY = H, maxY = -1, donor = -1, recv = -1, nMin = 0, nMax = 0;
+    bfsQ[tail++] = s; seen[s] = stamp;
+    while (head < tail) {
+      const i = bfsQ[head++], x = i % W, y = (i / W) | 0;
+      if (y > 0 && type[i - W] === 0) { // cellule de surface (rien au-dessus)
+        if (y < minY) { minY = y; donor = i; nMin = 1; } else if (y === minY && rnd() % ++nMin === 0) donor = i;
+        if (y > maxY) { maxY = y; recv = i; nMax = 1; } else if (y === maxY && rnd() % ++nMax === 0) recv = i;
+      }
+      let j;
+      if (y > ry0 && !(seen[j = i - W] === stamp) && st[type[j]] === LIQUID) { seen[j] = stamp; bfsQ[tail++] = j; }
+      if (y < ry1 - 1 && !(seen[j = i + W] === stamp) && st[type[j]] === LIQUID) { seen[j] = stamp; bfsQ[tail++] = j; }
+      if (x > rx0 && !(seen[j = i - 1] === stamp) && st[type[j]] === LIQUID) { seen[j] = stamp; bfsQ[tail++] = j; }
+      if (x < rx1 - 1 && !(seen[j = i + 1] === stamp) && st[type[j]] === LIQUID) { seen[j] = stamp; bfsQ[tail++] = j; }
+    }
+    const diff = maxY - minY;
+    if (diff >= 2 && donor >= 0 && recv >= 0 && tail > 8) {
+      let dy = minY, ry = maxY;
+      for (let k = 0, n = Math.min(6, 1 + (diff >> 1)); k < n; k++) {
+        const dst = recv - W;
+        if (type[dst] !== 0 || st[type[donor]] !== LIQUID || donor === dst) break;
+        swap(donor, dst); // une cellule passe de la surface la plus haute à la plus basse
+        dy++; ry--; recv = dst; donor += W;
+        if (ry - dy < 2 || st[type[donor]] !== LIQUID) break;
+      }
+    }
+  }
+}
+
+// ---- reactionEngine.js ----
+// reactionEngine.js — détection et exécution des réactions (données : reactions.json), explosions, électricité.
+
+
+
+let TABLE = [], N = 0;
+const DIRBIT = { up: 1, down: 2, side: 4 };
+const FLIP = { 1: 2, 2: 1, 4: 4 };
+
+function expand(sel) {
+  const out = [];
+  for (let m = 1; m < M.n; m++) {
+    const d = M.list[m]; let ok;
+    if (sel === '*') ok = !d.immune && d.id !== 'antimatiere';
+    else if (sel === '@solid') ok = T.state[m] === SOLID && !d.immune;
+    else if (sel === '@powder') ok = T.state[m] === POWDER;
+    else if (sel === '@liquid') ok = T.state[m] === LIQUID;
+    else if (sel === '@gas') ok = T.state[m] === GAS;
+    else if (sel === '@fuel') ok = !!d.fuel;
+    else if (sel === '@igniter') ok = !!d.igniter;
+    else ok = d.id === sel;
+    if (ok) out.push(m);
+  }
+  if (!out.length && !sel.startsWith('@') && sel !== '*') console.warn('réaction : matériau inconnu', sel);
+  return out;
+}
+const result = k => k === '=' ? -1 : k === 'vide' ? 0 : k[0] === '@' ? 1000 + parseInt(k.split(':')[1] || '5', 10) : M.id[k];
+
+function initReactions(def) {
+  N = M.n; TABLE = new Array(N * N);
+  for (const r of def.reactions) {
+    const A = expand(r.a), B = expand(r.b);
+    const base = { chance: r.chance ?? 1, prio: r.prio ?? 0, heat: r.heat || [0, 0], cost: r.cost || [0, 0], fx: r.fx || null,
+      minT: r.minT ?? null, maxT: r.maxT ?? null, req: r.req ? M.id[r.req] : -1, dir: r.dir ? DIRBIT[r.dir] : 0 };
+    const to = r.to.map(result);
+    for (const a of A) for (const b of B) {
+      if (a === b && (r.a === '*' || r.b === '*')) continue;
+      (TABLE[a * N + b] ||= []).push({ ...base, to });
+      if (r.sym !== false && a !== b) (TABLE[b * N + a] ||= []).push({ ...base, to: [to[1], to[0]], heat: [base.heat[1], base.heat[0]], cost: [base.cost[1], base.cost[0]], dir: base.dir ? FLIP[base.dir] : 0 });
+    }
+  }
+  for (const l of TABLE) if (l) l.sort((p, q) => q.prio - p.prio);
+}
+
+// transforme la cellule i en matériau m (garde une température cohérente)
+function convert(i, m) {
+  if (m < 0) return;
+  const g = G, cur = g.temp[i];
+  if (m === 0) { killCell(i); g.upd[i] = g.tick; return; }
+  if (m >= 1000) { queueExplosion(i, m - 1000); killCell(i); return; }
+  const t0 = T.temp0[m], keepTint = g.tint[i];
+  setCell(i, m);
+  g.temp[i] = t0 > AMBIENT ? Math.max(cur, t0) : t0 < AMBIENT ? Math.min(cur, t0) : cur;
+  g.tint[i] = keepTint;
+}
+
+const neigh4 = (i, id) => { const W = G.W, x = i % W, ty = G.type; return (i >= W && ty[i - W] === id) || (i < G.W * (G.H - 1) && ty[i + W] === id) || (x > 0 && ty[i - 1] === id) || (x < W - 1 && ty[i + 1] === id); };
+
+// tente une réaction entre la cellule i et son voisin n (dn : 0 haut, 1 bas, 2/3 côtés)
+function react(i, n, dn) {
+  const a = G.type[i], b = G.type[n], list = TABLE[a * N + b];
+  if (!list) return false;
+  const db = dn === 0 ? 1 : dn === 1 ? 2 : 4;
+  for (let k = 0; k < list.length; k++) {
+    const r = list[k];
+    if (r.dir && !(r.dir & db)) continue;
+    if (r.minT !== null && G.temp[i] < r.minT) continue;
+    if (r.maxT !== null && G.temp[i] > r.maxT) continue;
+    if (r.req >= 0 && !neigh4(i, r.req)) continue;
+    if (rf() >= r.chance) continue;
+    apply(r, i, n); return true;
+  }
+  return false;
+}
+
+function apply(r, i, n) {
+  const g = G, W = g.W, x = i % W, y = (i / W) | 0;
+  if (r.cost[0]) g.life[i] = Math.max(0, g.life[i] - r.cost[0]);
+  if (r.cost[1]) g.life[n] = Math.max(0, g.life[n] - r.cost[1]);
+  if (r.heat[0]) g.temp[i] = Math.max(-300, Math.min(4000, g.temp[i] + r.heat[0]));
+  if (r.heat[1]) g.temp[n] = Math.max(-300, Math.min(4000, g.temp[n] + r.heat[1]));
+  const fx = r.fx;
+  if (fx === '@refill') { const p = g.type[i] === M.PLANTE ? i : n; g.life[p] = T.life0[M.PLANTE]; }
+  else if (fx === '@tint') g.tint[n] = 230;
+  else if (fx === 'annihilate') annihilate(x, y);
+  else if (fx && rf() < 0.35) spawnFx(fx, x, y, 1);
+  convert(i, r.to[0]); convert(n, r.to[1]);
+  g.upd[i] = g.upd[n] = g.tick;
+}
+
+// ---- antimatière : efface tout autour dans un petit rayon ----
+function annihilate(x, y) {
+  const R = 3, W = G.W, H = G.H;
+  for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+    const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H || dx * dx + dy * dy > R * R + 1) continue;
+    const j = ny * W + nx, t = G.type[j]; if (t && !T.immune[t] && M.list[t].id !== 'antimatiere' && rf() < 0.75) { killCell(j); G.upd[j] = G.tick; }
+  }
+  spawnFx('annihilate', x, y, 1);
+}
+
+// ---- explosions (mises en file puis exécutées une fois par pas, plafonnées) ----
+const queue = [];
+const hooks = { explosion: null }; // le bonhomme s'abonne ici pour subir le souffle
+function queueExplosion(i, r) { if (queue.length < 24) queue.push(i, r); }
+function runExplosions() {
+  let done = 0;
+  while (queue.length && done < 8) {
+    const i = queue.shift(), r = queue.shift(); done++;
+    const W = G.W, H = G.H, cx = i % W, cy = (i / W) | 0;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const d2 = dx * dx + dy * dy; if (d2 > r * r) continue;
+      const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      const j = ny * W + nx, t = G.type[j], p = 1 - Math.sqrt(d2) / r;
+      if (t === 0) { if (rf() < 0.45 * p + 0.08) { setCell(j, M.FEU); G.life[j] = 8 + (rnd() % 14); } continue; }
+      if (T.immune[t]) continue;
+      if (M.list[t].id === 'gaz_explosif') { setCell(j, M.FEU); G.life[j] = 6 + (rnd() % 10); continue; }
+      const soft = SIM.blastPush && (T.state[t] === POWDER || T.state[t] === LIQUID) ? 0.35 : 1; // projeté plutôt que détruit
+      if (rf() < p * (1.15 - T.blast[t]) * soft) {
+        if (T.state[t] === SOLID && rf() < 0.5) spawnFx('debris', nx, ny, 1);
+        if (rf() < 0.4) { setCell(j, M.FEU); G.life[j] = 6 + (rnd() % 12); } else killCell(j);
+        G.upd[j] = G.tick;
+      } else G.temp[j] = Math.min(4000, G.temp[j] + 450 * p);
+    }
+    if (SIM.blastPush) { // le souffle projette poudres, liquides et gaz vers l'extérieur
+      const R2 = Math.ceil(r * 1.6);
+      for (let dy = -R2; dy <= R2; dy++) for (let dx = -R2; dx <= R2; dx++) {
+        const d2 = dx * dx + dy * dy; if (!d2 || d2 > R2 * R2) continue;
+        const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const j = ny * W + nx, st = T.state[G.type[j]];
+        if ((st !== POWDER && st !== LIQUID && st !== GAS) || G.upd[j] === G.tick) continue;
+        const p = 1 - Math.sqrt(d2) / R2; if (rf() > 0.8 * p + 0.1) continue;
+        const sx = Math.sign(dx), sy = Math.sign(dy); let cur = j;
+        for (let k = 0, n = 1 + ((p * 5) | 0); k < n; k++) {
+          const cx2 = cur % W + sx, cy2 = ((cur / W) | 0) + sy; if (cx2 < 0 || cy2 < 0 || cx2 >= W || cy2 >= H) break;
+          const q = cy2 * W + cx2; if (G.type[q] !== 0) break; swap(cur, q); cur = q;
+        }
+      }
+    }
+    spawnFx('shock', cx, cy, r);
+    if (hooks.explosion) hooks.explosion(cx, cy, r);
+  }
+}
+
+// ---- électricité : onde de charge dans les conducteurs ----
+const CH = 8;
+function activate(j) { G.charge[j] = CH; G.upd[j] = G.tick; }
+function electricStep(i, x, y, t) {
+  const W = G.W, H = G.H, ty = G.type, c = G.charge[i];
+  const spark = T.electric[t];
+  if (!spark && c !== CH) { if (c) G.charge[i] = c - 1; return; }
+  const nb = [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1];
+  for (let k = 0; k < 4; k++) {
+    const j = nb[k]; if (j < 0) continue; const tj = ty[j];
+    const ec = SIM.elec ? T.econd[tj] : (T.econd[tj] > 0 ? 1 : 0); // conducteur parfait, ou probabiliste (eau pure...)
+    if (ec > 0 && G.charge[j] === 0 && (ec >= 1 || rf() < ec)) activate(j);
+    else if (T.sparkIgnite[tj]) G.temp[j] = Math.max(G.temp[j], 550);
+  }
+  if (!spark) {
+    G.temp[i] = Math.min(4000, G.temp[i] + (SIM.elec ? 1 + (1 - T.econd[t]) * 8 : 3)); G.charge[i] = c - 1; // effet Joule : un mauvais conducteur chauffe plus
+    if (SIM.elec && T.electro[t] && rf() < 0.05) { // électrolyse : l'eau se décompose en hydrogène et oxygène
+      convert(i, M.HYDROGENE); if (y > 0 && ty[i - W] === 0) setCell(i - W, M.OXYGENE); return;
+    }
+    if (rf() < 0.04) spawnFx(T.mix[t] ? 'bubble' : 'spark', x, y, 1);
+  }
+}
+
+// ---- temperature.js ----
+// temperature.js — transfert thermique, changements d'état, combustion.
+
+
+
+
+// conduction entre deux cellules voisines : échange pondéré par capacité calorifique et conductivité
+function conduct(i, j) {
+  const a = G.type[i], b = G.type[j], ti = G.temp[i], tj = G.temp[j];
+  if (ti === tj) return;
+  const k = Math.min(T.cond[a], T.cond[b]);
+  if (rf() >= k) return;
+  const ca = T.cap[a], cb = T.cap[b], tm = (ti * ca + tj * cb) / (ca + cb);
+  G.temp[i] = Math.floor(ti + (tm - ti) * 0.6 + rf());
+  G.temp[j] = Math.floor(tj + (tm - tj) * 0.6 + rf());
+}
+
+// refroidissement vers la température ambiante (air : rapide, solides/liquides : lent)
+function drift(i, t) {
+  const tp = G.temp[i]; if (tp === AMBIENT) return;
+  const rate = t === 0 ? 0.06 : 0.006 / T.cap[t];
+  G.temp[i] = Math.floor(tp - (tp - AMBIENT) * rate + rf());
+}
+
+function ignite(i, t) { G.flag[i] |= F_BURN; G.life[i] = T.fuelBurn[t]; }
+
+// mise à jour thermique d'une cellule non vide ; renvoie true si la cellule a changé de nature
+function thermalStep(i, x, y, t) {
+  const g = G;
+  if (T.fire[t] && g.temp[i] < T.temp0[t]) g.temp[i] = T.temp0[t];
+  let tp = g.temp[i];
+  // changements d'état
+  // chaleur latente : la température reste "collée" au seuil pendant que la matière change d'état
+  if (tp >= T.hiT[t]) { const to = T.hiTo[t]; if (to >= 0) { if (SIM.latent && T.latent[t] && rf() > 1 / T.latent[t]) g.temp[i] = T.hiT[t]; else { convert(i, to); return true; } } }
+  else if (tp <= T.loT[t]) { const to = T.loTo[t]; if (to >= 0) { if (SIM.latent && T.latent[t] && rf() > 1 / T.latent[t]) g.temp[i] = T.loT[t]; else { convert(i, to); return true; } } }
+  // évaporation en surface (quadratique en température, très lente à température ambiante)
+  if (SIM.evap && T.evap[t] && y > 0 && g.type[i - g.W] === 0) {
+    const d = tp - AMBIENT;
+    if (rf() < 0.00003 + (d > 0 ? d * d * 0.0000025 : 0)) { convert(i, M.VAPEUR); g.temp[i] = 100; return true; }
+  }
+  // sources / nuages : émettent un matériau dans une case voisine libre ; cloneur : copie ce qu'il touche
+  if (T.emitMat[t] >= 0) { if (rf() < T.emitP[t]) emit(i, x, y, T.emitMat[t], T.emitDir[t]); }
+  else if (T.clone[t]) cloneStep(i, x, y);
+  // un feu étouffé (sans air autour) s'éteint
+  if (SIM.oxygen && T.fire[t] && !hasAir(i, x, y)) g.life[i] = Math.max(0, g.life[i] - 3);
+  // fin de vie / disparition
+  if (T.lifespan[t]) {
+    if (g.life[i] > 0) g.life[i]--;
+    else { if (rf() < T.endP[t]) convert(i, T.endTo[t]); else killCell(i); return true; }
+  }
+  if (T.vanish[t] && rf() < T.vanish[t]) { killCell(i); return true; }
+  if (T.spent[t] && g.life[i] === 0) { convert(i, T.spent[t]); return true; }
+  // combustion
+  if (T.hasFuel[t]) {
+    if (g.flag[i] & F_BURN) {
+      if (SIM.oxygen && !hasAir(i, x, y) && rf() < 0.06) { g.flag[i] &= ~F_BURN; g.temp[i] = Math.min(g.temp[i], T.fuelT[t] - 40); return false; } // étouffé (et refroidi pour ne pas se rallumer)
+      if (g.temp[i] < T.fuelHeat[t]) g.temp[i] = T.fuelHeat[t];
+      const W = g.W, up = y > 0 ? i - W : -1;
+      if (up >= 0 && g.type[up] === 0 && rf() < T.fuelFlame[t]) { setCell(up, M.FEU); g.life[up] = 10 + (rnd() % 14); }
+      else if (up >= 0 && g.type[up] === 0 && rf() < T.fuelSmoke[t]) setCell(up, M.FUMEE);
+      if (--g.life[i] <= 0) {
+        g.flag[i] &= ~F_BURN;
+        if (rf() < T.fuelResP[t]) convert(i, T.fuelRes[t]); else killCell(i);
+        if (g.type[i] === 0 && up >= 0 && g.type[up] === 0) setCell(up, M.FUMEE);
+        return true;
+      }
+    } else if (tp >= T.fuelT[t] && rf() < 0.3) ignite(i, t);
+  }
+  return false;
+}
+
+function emit(i, x, y, m, dir) {
+  const W = G.W, H = G.H, ty = G.type;
+  const opts = dir === 1 ? [y < H - 1 ? i + W : -1] : dir === 2 ? [y > 0 ? i - W : -1] : [y > 0 ? i - W : -1, y < H - 1 ? i + W : -1, x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1];
+  const s = rnd() & 3;
+  for (let k = 0; k < opts.length; k++) { const j = opts[(k + s) % opts.length]; if (j >= 0 && ty[j] === 0) { setCell(j, m); return; } }
+}
+function cloneStep(i, x, y) { // la vie du cloneur mémorise (type + 1) du premier matériau touché
+  const W = G.W, H = G.H, ty = G.type, nb = [y > 0 ? i - W : -1, y < H - 1 ? i + W : -1, x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1];
+  if (G.life[i] === 0) { for (const j of nb) if (j >= 0 && ty[j] && !T.immune[ty[j]]) { G.life[i] = ty[j] + 1; break; } return; }
+  if (rf() < 0.3) { const s = rnd() & 3; for (let k = 0; k < 4; k++) { const j = nb[(k + s) & 3]; if (j >= 0 && ty[j] === 0) { setCell(j, G.life[i] - 1); return; } } }
+}
+
+// y a-t-il de l'air (vide ou oxygène) au contact de la cellule ?
+function hasAir(i, x, y) {
+  const W = G.W, ty = G.type, ox = M.OXYGENE;
+  const a = j => ty[j] === 0 || ty[j] === ox;
+  return (y > 0 && a(i - W)) || (y < G.H - 1 && a(i + W)) || (x > 0 && a(i - 1)) || (x < W - 1 && a(i + 1));
+}
+
+// éteint une cellule en feu si un liquide aqueux la touche
+function extinguishCheck(i, n) {
+  if (!(G.flag[i] & F_BURN)) return;
+  const b = G.type[n];
+  if (T.state[b] === LIQUID && T.mix[b] && rf() < 0.35) {
+    G.flag[i] &= ~F_BURN; G.temp[i] = Math.max(60, G.temp[i] - 300);
+    spawnFx('steam', i % G.W, (i / G.W) | 0, 1);
+  }
+}
+
+// ---- simulation.js ----
+// simulation.js — un pas de simulation : thermique -> réactions -> électricité -> mouvement.
+
+
+
+
+
+
+function step(rx0 = 0, ry0 = 0, rx1 = G.W, ry1 = G.H) { // la simulation peut être limitée à une région (grands mondes)
+  const g = G, W = g.W, H = g.H, type = g.type, temp = g.temp, upd = g.upd, charge = g.charge;
+  const tick = g.tick = g.tick % 255 + 1;
+  if (SIM.pressure) { // pression hydrostatique : nombre de cellules de liquide au-dessus
+    const pres = g.pres, st = T.state;
+    for (let y = ry0; y < ry1; y++) for (let x = rx0, i = y * W + rx0; x < rx1; x++, i++) pres[i] = y > ry0 && st[type[i]] === LIQUID && st[type[i - W]] === LIQUID ? Math.min(255, pres[i - W] + 1) : 0;
+  }
+  const rw = rx1 - rx0;
+  for (let y = ry1 - 1; y >= ry0; y--) {
+    const rev = (tick + y) & 1, row = y * W;
+    for (let k = 0; k < rw; k++) {
+      const x = rev ? rx1 - 1 - k : rx0 + k, i = row + x, t = type[i];
+      // voisin aléatoire (haut, bas, gauche, droite) partagé par conduction et réactions
+      const r = rnd() & 3; let n = -1;
+      if (r === 0) { if (y > 0) n = i - W; } else if (r === 1) { if (y < H - 1) n = i + W; } else if (r === 2) { if (x > 0) n = i - 1; } else if (x < W - 1) n = i + 1;
+      if (t === EMPTY) { // l'air garde une température (chaleur diffuse), rien d'autre
+        if (temp[i] !== AMBIENT && upd[i] !== tick) {
+          if (n >= 0) conduct(i, n); drift(i, 0);
+          if (SIM.convection && y > 0 && temp[i] > AMBIENT + 6) { // l'air chaud monte
+            const u = i - W;
+            if (type[u] === EMPTY && temp[u] < temp[i] && (rnd() & 1)) { const tt = temp[u]; temp[u] = temp[i]; temp[i] = tt; upd[u] = tick; }
+          }
+        }
+        continue;
+      }
+      if (upd[i] === tick) continue;
+      if (n >= 0) { conduct(i, n); drift(i, t); extinguishCheck(i, n); }
+      else drift(i, t);
+      if (thermalStep(i, x, y, t)) continue;
+      if (n >= 0 && type[n] !== EMPTY && react(i, n, r)) continue;
+      if (charge[i] || T.electric[t]) electricStep(i, x, y, t);
+      if (T.grow[t] > 0) growPlant(i, x, y, t);
+      if (upd[i] !== tick) moveCell(i, x, y);
+    }
+  }
+  runExplosions();
+  if (SIM.pressure && tick % 3 === 0) levelLiquids(rx0, ry0, rx1, ry1);
+}
+
+// ---- particleRenderer.js ----
+// particleRenderer.js — rendu de la grille (ImageData 32 bits), lueurs (canvas basse résolution) et effets.
+
+
+
+const pack = (r, g, b) => ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+const BGC = [16, 18, 24];
+const GS = 4; // une cellule de lueur = 4x4 cellules
+let ctx, gctx, fctx, cv, gcv, fcv, img, out, gimg, gout, glowBuf, LUT, LUTN, GLOW, GR, GG, GB, W, H, cs, lw, lh;
+const view = { night: false };
+
+function buildLut() {
+  const n = M.n; LUT = new Uint32Array(n * 32); LUTN = new Uint32Array(n * 32); GLOW = new Float32Array(n); GR = new Uint8Array(n); GG = new Uint8Array(n); GB = new Uint8Array(n);
+  for (let t = 0; t < n; t++) {
+    const m = M.list[t], [R, Gc, B] = m.color, a = m.var ?? 0, al = m.alpha ?? 1;
+    if (m.glow) { GLOW[t] = m.glow[3]; GR[t] = m.glow[0]; GG[t] = m.glow[1]; GB[t] = m.glow[2]; }
+    for (let v = 0; v < 32; v++) {
+      let k = t === 0 ? 1 : 1 - a + 2 * a * v / 31, r = R * k, g = Gc * k, b = B * k;
+      if (al < 1) { r = r * al + BGC[0] * (1 - al); g = g * al + BGC[1] * (1 - al); b = b * al + BGC[2] * (1 - al); }
+      if (m.id === 'feu') { r = 255; g = 60 + v * 5; b = 10 + v; } else if (m.id === 'lave') { r = 205 + v * 1.5; g = 45 + v * 3.5; b = 10; }
+      LUT[t * 32 + v] = pack(Math.min(255, r) | 0, Math.min(255, g) | 0, Math.min(255, b) | 0);
+      const d = m.glow || m.id === 'feu' ? 1 : 0.38; // nuit : seuls les matériaux lumineux restent éclatants
+      LUTN[t * 32 + v] = pack(Math.min(255, r * d) | 0, Math.min(255, g * d) | 0, Math.min(255, b * d) | 0);
+    }
+  }
+}
+
+function initRenderer(canvases, w, h, cellSize) {
+  [cv, gcv, fcv] = canvases; W = w; H = h; cs = cellSize;
+  if (!LUT) buildLut();
+  ctx = cv.getContext('2d', { alpha: false }); gctx = gcv.getContext('2d'); fctx = fcv.getContext('2d');
+  cv.width = W; cv.height = H; img = ctx.createImageData(W, H); out = new Uint32Array(img.data.buffer);
+  lw = Math.ceil(W / GS); lh = Math.ceil(H / GS); gcv.width = lw; gcv.height = lh;
+  gimg = gctx.createImageData(lw, lh); gout = gimg.data; glowBuf = new Float32Array(lw * lh * 3);
+  fcv.width = Math.round(W * cs); fcv.height = Math.round(H * cs);
+  for (const c of canvases) { c.style.width = W * cs + 'px'; c.style.height = H * cs + 'px'; }
+}
+
+const mix = (a, b, f) => a + (b - a) * f;
+// couleur d'une cellule dont la température / l'état demande un traitement particulier
+function special(i, t, base, glowAdd) {
+  const g = G; let r = base & 255, gr = (base >> 8) & 255, b = (base >> 16) & 255;
+  const tp = g.temp[i], m = M.list[t];
+  if (m.tcolor) { // gaz lumineux : la couleur suit la température
+    const u = Math.max(0, Math.min(1, (tp + 20) / 260));
+    if (u < .3) { const f = u / .3; r = mix(70, 70, f); gr = mix(130, 255, f); b = mix(255, 170, f); }
+    else if (u < .65) { const f = (u - .3) / .35; r = mix(70, 255, f); gr = mix(255, 235, f); b = mix(170, 80, f); }
+    else { const f = (u - .65) / .35; r = 255; gr = mix(235, 70, f); b = mix(80, 140, f); }
+  }
+  if (tp > 350 && !m.glow && m.id !== 'feu') { // incandescence : rouge -> orange -> jaune
+    const h = Math.min(1, (tp - 350) / 900);
+    r = mix(r, 255, Math.min(1, h * 1.6)); gr = mix(gr, 60 + 170 * h, h); b = mix(b, 25 + 90 * h * h, h);
+    glowAdd[0] = 255; glowAdd[1] = 120 + 100 * h; glowAdd[2] = 40; glowAdd[3] = h * 0.8;
+  } else if (tp < 0 && T.state[t] !== 5) { const c = Math.min(.45, -tp / 45); r = mix(r, 205, c); gr = mix(gr, 235, c); b = mix(b, 255, c); }
+  if (g.flag[i] & F_BURN) { const f = .35 + Math.random() * .35; r = mix(r, 255, f); gr = mix(gr, 120 + Math.random() * 60, f); b = mix(b, 20, f); glowAdd[0] = 255; glowAdd[1] = 140; glowAdd[2] = 30; glowAdd[3] = .6; }
+  const ch = g.charge[i]; if (ch) { const f = ch / 8; r = mix(r, 255, f); gr = mix(gr, 250, f); b = mix(b, 170, f); glowAdd[0] = 255; glowAdd[1] = 240; glowAdd[2] = 120; glowAdd[3] = f * 0.9; }
+  const ti = g.tint[i]; if (ti) { const f = ti / 255 * .8; r = mix(r, 60, f); gr = mix(gr, 255, f); b = mix(b, 190, f); glowAdd[0] = 60; glowAdd[1] = 255; glowAdd[2] = 190; glowAdd[3] = Math.max(glowAdd[3], f * .5); }
+  if (view.night && glowAdd[3] === 0 && !m.glow) { r *= .38; gr *= .38; b *= .38; }
+  return pack(r | 0, gr | 0, b | 0);
+}
+
+const ga = [0, 0, 0, 0];
+// rend la fenêtre de la caméra (CAM) : W x H cellules du viewport, lues dans la grille à partir de (vx, vy)
+function render(after) {
+  const g = G, type = g.type, temp = g.temp, col = g.col, flag = g.flag, charge = g.charge, tint = g.tint, GW = g.W, GH = g.H;
+  const vx = Math.max(0, Math.min(GW - W, Math.floor(CAM.x))), vy = Math.max(0, Math.min(GH - H, Math.floor(CAM.y)));
+  CAM.ix = vx; CAM.iy = vy;
+  const lut = view.night ? LUTN : LUT, bg = lut[0], useGlow = SIM.glow;
+  if (useGlow) glowBuf.fill(0);
+  for (let y = 0, o = 0; y < H; y++) {
+    const gy = vy + y;
+    if (gy >= GH) { for (let x = 0; x < W; x++) out[o++] = bg; continue; }
+    const cols = Math.min(W, GW - vx); // la fenêtre peut dépasser la grille juste après un changement de monde
+    for (let x = cols; x < W; x++) out[o + x] = bg;
+    for (let x = 0, i = gy * GW + vx; x < cols; x++, i++, o++) {
+      const t = type[i];
+      if (t === 0) { const tp0 = temp[i]; if (tp0 > 60 && useGlow) { out[o] = bg; addGlow(x, y, 255, 120, 40, Math.min(.5, (tp0 - 60) / 900)); } else out[o] = bg; continue; }
+      const base = lut[(t << 5) | col[i]], tp = temp[i];
+      let gl = GLOW[t];
+      if (tp > 350 || tp < 0 || flag[i] || charge[i] || tint[i] || M.list[t].tcolor) {
+        ga[3] = 0; out[o] = special(i, t, base, ga);
+        if (ga[3] > 0) { if (useGlow) addGlow(x, y, ga[0], ga[1], ga[2], ga[3]); gl = 0; }
+      } else out[o] = base;
+      if (gl > 0 && useGlow) addGlow(x, y, GR[t], GG[t], GB[t], gl);
+    }
+    o += W - cols;
+  }
+  ctx.putImageData(img, 0, 0);
+  // lueurs : basse résolution, mise à l'échelle lissée par le navigateur
+  if (useGlow) for (let j = 0, k = 0; j < lw * lh; j++, k += 4) {
+    const a = j * 3; gout[k] = Math.min(255, glowBuf[a]); gout[k + 1] = Math.min(255, glowBuf[a + 1]); gout[k + 2] = Math.min(255, glowBuf[a + 2]); gout[k + 3] = 255;
+  }
+  gcv.style.display = useGlow ? '' : 'none'; if (useGlow) gctx.putImageData(gimg, 0, 0);
+  updateFx(); drawFx(fctx, cs, vx, vy);
+  if (after) after(fctx, cs, vx, vy);
+}
+function addGlow(x, y, r, g, b, k) {
+  const a = (((y / GS) | 0) * lw + ((x / GS) | 0)) * 3, f = k * 0.28;
+  glowBuf[a] += r * f; glowBuf[a + 1] += g * f; glowBuf[a + 2] += b * f;
+}
+
+// ---- tools.js ----
+// tools.js — outils du joueur : pinceau, gomme, pipette, déplacement, chaleur, froid, vent.
+
+
+const TOOLS = ['pinceau', 'gomme', 'pipette', 'deplacer', 'vue', 'chaleur', 'froid', 'vent'];
+const state = { tool: 'pinceau', material: 1, size: 3 };
+const MAX_BRUSH = 1400; // plafond de cellules posées par appel (limite le nombre de particules)
+
+const density = m => { const s = T.state[m]; return s === SOLID ? 1 : s === POWDER ? 0.55 : s === LIQUID ? 0.6 : s === GAS ? 0.12 : 0.25; };
+
+function each(cx, cy, R, fn) {
+  const { W, H } = G, r2 = R * R + R;
+  for (let dy = -R; dy <= R; dy++) { const y = cy + dy; if (y < 0 || y >= H) continue;
+    for (let dx = -R; dx <= R; dx++) { const x = cx + dx; if (x < 0 || x >= W || dx * dx + dy * dy > r2) continue; fn(y * W + x, x, y, dx, dy); } }
+}
+
+function applyTool(cx, cy, px, py, onPick) {
+  const R = state.size, tool = state.tool;
+  switch (tool) {
+    case 'pinceau': {
+      const m = state.material, p = density(m) * 1024; let budget = MAX_BRUSH;
+      each(cx, cy, R, i => { if (budget > 0 && G.type[i] === EMPTY && (rnd() & 1023) < p) { setCell(i, m); G.upd[i] = 0; budget--; } });
+      break; }
+    case 'gomme': each(cx, cy, R, i => { if (G.type[i]) killCell(i); G.temp[i] = 20; }); break;
+    case 'pipette': { const i = cy * G.W + cx; if (cx >= 0 && cy >= 0 && cx < G.W && cy < G.H && G.type[i]) onPick(G.type[i]); break; }
+    case 'chaleur': each(cx, cy, R, i => { G.temp[i] = Math.min(4000, G.temp[i] + 40); }); break;
+    case 'froid': each(cx, cy, R, i => { G.temp[i] = Math.max(-200, G.temp[i] - 40); }); break;
+    case 'deplacer': {
+      let dx = Math.sign(cx - px) * Math.min(3, Math.abs(cx - px)), dy = Math.sign(cy - py) * Math.min(3, Math.abs(cy - py));
+      if (!dx && !dy) break;
+      const list = []; each(px, py, R, (i, x, y) => { if (G.type[i]) list.push(i, x, y); });
+      // on traite en commençant par les cellules les plus avancées dans le sens du mouvement
+      const k = list.length / 3, idx = Array.from({ length: k }, (_, q) => q).sort((a, b) => ((list[b * 3 + 1] * dx + list[b * 3 + 2] * dy) - (list[a * 3 + 1] * dx + list[a * 3 + 2] * dy)));
+      for (const q of idx) {
+        const i = list[q * 3], x = list[q * 3 + 1] + dx, y = list[q * 3 + 2] + dy;
+        if (x < 0 || y < 0 || x >= G.W || y >= G.H) continue;
+        const j = y * G.W + x; if (G.type[j] === EMPTY && !T.immune[G.type[i]]) swap(i, j);
+      }
+      break; }
+    case 'vent': {
+      const vx = Math.sign(cx - px), vy = Math.sign(cy - py); if (!vx && !vy) break;
+      const R2 = R * 2 + 2, W = G.W;
+      each(cx, cy, R2, (i, x, y) => {
+        const t = G.type[i]; if (t === EMPTY || T.immune[t]) return;
+        const s = T.state[t], sens = s === GAS || s === ENERGY ? 1 : s === POWDER ? Math.max(0.15, T.wind[t]) * (T.dens[t] < 8 ? 1 : 0.25) : 0;
+        if (!sens || rf() > sens * 0.8) return;
+        const nx = x + vx * 2, ny = y + vy * 2; if (nx < 0 || ny < 0 || nx >= W || ny >= G.H) return;
+        const j = ny * W + nx; if (G.type[j] === EMPTY) swap(i, j);
+      });
+      break; }
+  }
+}
+
+// ---- worldgen.js ----
+// worldgen.js — génération procédurale de mondes (bruit de valeur fractal, graine reproductible).
+// Relief + biomes (plaine, désert, neige), grottes et tunnels, lacs, lave profonde, minerais, arbres, cactus, champignons.
+
+
+const SIZES = {
+  petite: { w: 384, h: 216, label: 'Petite' }, moyenne: { w: 768, h: 432, label: 'Moyenne' },
+  grande: { w: 1536, h: 864, label: 'Grande' }, immense: { w: 2688, h: 1512, label: 'Immense' },
+};
+
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const hash = (x, y, s) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+const sm = t => t * t * (3 - 2 * t);
+function vnoise(x, y, s) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = sm(x - ix), fy = sm(y - iy);
+  const a = hash(ix, iy, s), b = hash(ix + 1, iy, s), c = hash(ix, iy + 1, s), d = hash(ix + 1, iy + 1, s);
+  return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+}
+function fbm(x, y, s, oct) { let v = 0, a = 0.5, n = 0; for (let o = 0; o < oct; o++) { v += a * vnoise(x, y, s + o * 31); n += a; x *= 2.03; y *= 2.03; a *= 0.5; } return v / n; }
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+async function generate(sizeKey, seed, progress = () => {}, empty = false) {
+  const { w: W, h: H } = SIZES[sizeKey]; newWorld(W, H);
+  const id = M.id, rng = mulberry(seed), S = seed | 0;
+  if (empty) { for (let x = 0; x < W; x++) for (let y = H - 3; y < H; y++) setCell(y * W + x, id.mur); return { x: W >> 1, y: H - 4, W, H }; }
+
+  // ---- relief ----
+  progress(0.02, 'Relief…');
+  const base = Math.min(H * 0.38, 230), period = Math.max(120, Math.min(380, W / 2.5));
+  const surf = new Int32Array(W), biome = new Uint8Array(W); // 0 désert, 1 plaine, 2 neige
+  for (let x = 0; x < W; x++) {
+    const b = fbm(x / period, 0.5, S + 77, 3), snow = smooth(0.6, 0.78, b), desert = 1 - smooth(0.3, 0.4, b);
+    biome[x] = b < 0.35 ? 0 : b > 0.66 ? 2 : 1;
+    let h = base + (fbm(x / 150, 1.5, S + 3, 3) - 0.5) * 70 * (1 - desert * 0.7) + (fbm(x / 45, 2.5, S + 9, 2) - 0.5) * 12;
+    h -= snow * Math.pow(fbm(x / 95, 3.5, S + 21, 3), 2) * 190; // montagnes enneigées
+    surf[x] = Math.max(8, Math.min(H - 40, Math.round(h)));
+  }
+  const sorted = Array.from(surf).sort((a, b) => a - b), L = sorted[Math.floor(W * 0.7)]; // niveau de l'eau : environ 30 % des colonnes basses sont inondées
+
+  // ---- remplissage colonne par colonne ----
+  const under = H - base, lavaY = Math.floor(H - Math.min(under * 0.14, 90));
+  for (let x = 0; x < W; x++) {
+    if (x % 64 === 0) { progress(0.05 + 0.6 * x / W, 'Terrain et grottes…'); await tick(); }
+    const s0 = surf[x], bm = biome[x], flooded = s0 > L, beach = !flooded && s0 >= L - 3 && bm !== 2;
+    for (let y = s0; y < H; y++) {
+      const i = y * W + x, d = y - s0;
+      if (y >= H - 3) { setCell(i, id.mur); continue; }
+      // grottes : blobs + tunnels fins, plus rares près de la surface
+      if (d > 6) {
+        const near = d < 30 ? 0.14 * (1 - d / 30) : 0, thr = 0.625 + near - Math.min(0.05, (y - base) / H * 0.1);
+        const c = fbm(x / 34, y / 27, S + 100, 2);
+        if (c > thr || Math.abs(vnoise(x / 80, y / 60, S + 200) - 0.5) < 0.034) {
+          if (y > lavaY) setCell(i, id.lave); else if (y > base + 40 && vnoise(x / 22, y / 22, S + 300) > 0.7) setCell(i, id.eau);
+          continue;
+        }
+      }
+      let m;
+      if (flooded && d < 4) m = d < 2 && bm !== 2 ? id.sable : id.argile;
+      else if (beach && d < 6) m = id.sable;
+      else if (bm === 0) m = d < 12 + hash(x, 0, S) * 4 ? id.sable : (d < 16 ? id.argile : id.pierre);
+      else if (bm === 2) m = d < 3 ? id.neige : d < 8 ? id.terre : id.pierre;
+      else m = d < 5 + hash(x, 1, S) * 3 ? id.terre : (d < 28 && vnoise(x / 15, y / 12, S + 400) > 0.7 ? id.argile : id.pierre);
+      setCell(i, m);
+    }
+    if (flooded) for (let y = L; y < s0; y++) setCell(y * W + x, y === L && biome[x] === 2 ? id.glace : id.eau);
+  }
+
+  // ---- minerais : poches de forme irrégulière à des profondeurs typiques ----
+  progress(0.7, 'Minerais…'); await tick();
+  const ORES = [['charbon', 12, 0.6, 5000, 3, 6], ['cuivre', 25, 0.8, 9000, 2, 4], ['magnetite', 0.3, 0.9, 25000, 2, 3], ['soufre', 0.5, 0.95, 14000, 2, 4], ['or', 0.4, 0.95, 20000, 2, 3], ['diamant', 0.6, 0.97, 60000, 1, 2], ['uranium', 0.7, 0.98, 80000, 1, 2]];
+  const area = W * under;
+  for (const [name, lo, hi, per, r0, r1] of ORES) {
+    const n = Math.max(1, Math.floor(area / per)), y0 = lo >= 1 ? base + lo : base + under * lo, y1 = base + under * hi;
+    for (let k = 0; k < n; k++) {
+      const cx = Math.floor(rng() * W), cy = Math.floor(y0 + rng() * (y1 - y0)), r = r0 + Math.floor(rng() * (r1 - r0 + 1));
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        const x = cx + dx, y = cy + dy; if (x < 0 || y < 0 || x >= W || y >= H - 3 || dx * dx + dy * dy > r * r + rng() * r) continue;
+        const i = y * W + x; if (G.type[i] === id.pierre) setCell(i, id[name]);
+      }
+    }
+  }
+
+  // ---- surface : herbes, arbres, cactus, pins ----
+  progress(0.8, 'Végétation…'); await tick();
+  const plant = (x, y, m) => { if (x >= 0 && y >= 0 && x < W && y < H && !G.type[y * W + x]) setCell(y * W + x, m); };
+  const disc = (cx, cy, r, m) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r + 1) plant(cx + dx, cy + dy, m); };
+  for (let x = 4; x < W - 4; x++) {
+    const s0 = surf[x]; if (s0 >= L - 1) continue; const top = G.type[s0 * W + x], bm = biome[x];
+    if (bm === 1 && top === id.terre) {
+      if (rng() < 0.16) { plant(x, s0 - 1, id.plante); if (rng() < 0.4) plant(x, s0 - 2, id.plante); }
+      if (rng() < 0.05) { const h = 7 + Math.floor(rng() * 8); for (let k = 1; k <= h; k++) plant(x, s0 - k, id.bois); disc(x, s0 - h - 2, 3 + Math.floor(rng() * 3), id.plante); x += 4; }
+    } else if (bm === 0 && top === id.sable && rng() < 0.018) { const h = 4 + Math.floor(rng() * 6); for (let k = 1; k <= h; k++) plant(x, s0 - k, id.plante); if (h > 6) { plant(x - 1, s0 - 4, id.plante); plant(x - 1, s0 - 5, id.plante); } x += 6; }
+    else if (bm === 2 && top === id.neige && rng() < 0.035) { const h = 6 + Math.floor(rng() * 5); for (let k = 1; k <= h; k++) plant(x, s0 - k, id.bois); for (let k = 0; k < h - 1; k++) { const w = Math.min(3, 1 + (k >> 1)); for (let dx = -w; dx <= w; dx++) plant(x + dx, s0 - h + 1 + k, id.plante); } x += 5; }
+  }
+  // champignons au sol des grottes
+  const tries = Math.floor(area / 70);
+  for (let k = 0; k < tries; k++) {
+    const x = Math.floor(rng() * W), y = Math.floor(base + 40 + rng() * (lavaY - base - 40)); if (y < 1 || y >= H - 4) continue;
+    const i = y * W + x; if (!G.type[i] && G.type[i + W] && G.type[i + W] !== id.eau && G.type[i + W] !== id.lave) { setCell(i, id.champignon); if (rng() < 0.4 && !G.type[i - W]) setCell(i - W, id.champignon); }
+  }
+
+  // ---- point d'apparition : colonne dégagée, à sec, près du centre ----
+  progress(0.97, 'Apparition…'); await tick();
+  let sx = W >> 1;
+  for (let dx = 0; dx < W / 2; dx++) for (const x of [(W >> 1) + dx, (W >> 1) - dx]) {
+    if (x < 6 || x >= W - 6 || surf[x] > L - 2) continue; let ok = true;
+    for (let k = 1; k <= 14 && ok; k++) for (let ox = -2; ox <= 2; ox++) if (G.type[(surf[x] - k) * W + x + ox]) ok = false;
+    if (ok && G.type[surf[x] * W + x]) { sx = x; dx = W; break; }
+  }
+  progress(1, 'Terminé');
+  return { x: sx, y: surf[sx], W, H };
+}
+const randomSeed = () => (Math.random() * 1e9) | 0;
+
+// ---- player.js ----
+// player.js — le bonhomme « wire » : déplacement physique (capsule), poupée de chiffon (Verlet) lors des chutes
+// et explosions, dégâts (feu, lave, acide, électricité, noyade, écrasement) et outils (étincelle, éclair, flamme, jet, pioche).
+
+
+
+
+const BW = 1.5, BH = 11; // demi-largeur et hauteur de la boîte de collision (en cellules)
+const ACTIONS = [['✨', 'Étincelle'], ['⚡', 'Éclair'], ['🔥', 'Flamme'], ['🧪', 'Jet'], ['⛏️', 'Pioche']];
+const P = {
+  on: false, x: 0, y: 0, vx: 0, vy: 0, face: 1, ground: false, hp: 100, dead: false, deadT: 0, ragdoll: 0, burn: 0, stun: 0, air: 700,
+  phase: 0, ax: 0, ay: 0, firing: false, tool: 0, spawnX: 0, spawnY: 0, using: 0, msg: '', cool: 0, inLiquid: false,
+};
+const keys = { left: 0, right: 0, up: 0, use: 0 };
+const CODES = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', Space: 'up', KeyE: 'use', KeyF: 'use' };
+function handleKey(e, down) {
+  const k = CODES[e.code]; if (k) { keys[k] = down ? 1 : 0; return true; }
+  const m = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (m) { if (down) P.tool = +m[1] - 1; return true; }
+  return false;
+}
+const releaseKeys = () => { keys.left = keys.right = keys.up = keys.use = 0; };
+const setKey = (k, v) => { keys[k] = v ? 1 : 0; };
+
+// ---- squelette : 0 tête, 1 cou, 2 hanche, 3/4 coude+main gauche, 5/6 coude+main droite (outil), 7/8 genou+pied gauche, 9/10 genou+pied droit ----
+const pts = new Float32Array(22), prv = new Float32Array(22);
+const LINKS = [[0, 1, 1.9], [1, 2, 3.8], [1, 3, 2.6], [3, 4, 2.6], [1, 5, 2.6], [5, 6, 2.6], [2, 7, 2.9], [7, 8, 2.9], [2, 9, 2.9], [9, 10, 2.9]];
+const set = (k, x, y) => { pts[2 * k] = x; pts[2 * k + 1] = y; };
+
+// ---- collisions avec la grille ----
+const blocks = (x, y) => {
+  if (x < 0 || x >= G.W || y >= G.H) return true; if (y < 0) return false;
+  const s = T.state[G.type[y * G.W + x]]; return s === SOLID || s === POWDER;
+};
+function boxBlocked(x, y) {
+  const x0 = Math.floor(x - BW), x1 = Math.floor(x + BW - 0.001), r0 = Math.floor(y - BH + 0.001), r1 = Math.ceil(y - 0.001) - 1;
+  for (let cy = r0; cy <= r1; cy++) for (let cx = x0; cx <= x1; cx++) if (blocks(cx, cy)) return true;
+  return false;
+}
+const stateAt = (x, y) => { x = Math.floor(x); y = Math.floor(y); return x < 0 || y < 0 || x >= G.W || y >= G.H ? EMPTY : T.state[G.type[y * G.W + x]]; };
+const typeAt = (x, y) => { x = Math.floor(x); y = Math.floor(y); return x < 0 || y < 0 || x >= G.W || y >= G.H ? 0 : G.type[y * G.W + x]; };
+
+function moveX(d) {
+  let rem = d;
+  while (Math.abs(rem) > 1e-4) {
+    const s = Math.max(-0.5, Math.min(0.5, rem)); rem -= s;
+    if (!boxBlocked(P.x + s, P.y)) { P.x += s; continue; }
+    let done = false;
+    if (P.ground || P.inLiquid) for (let k = 1; k <= 4; k++) if (!boxBlocked(P.x + s, P.y - k) && !boxBlocked(P.x, P.y - k)) { P.y -= k; P.x += s; done = true; break; } // petite marche
+    if (!done) { P.vx = 0; return; }
+  }
+}
+function moveY(d) {
+  let rem = d;
+  while (Math.abs(rem) > 1e-4) {
+    const s = Math.max(-1, Math.min(1, rem)); rem -= s;
+    if (!boxBlocked(P.x, P.y + s)) { P.y += s; continue; }
+    if (s > 0) { P.y = Math.floor(P.y + s); landed(P.vy); } else P.y = Math.floor(P.y + s - BH) + 1 + BH;
+    P.vy = 0; return;
+  }
+}
+function landed(v) {
+  if (v > 3.6) { hurt((v - 3.4) * 18, 'chute'); if (v > 4.6) startRagdoll(70 + v * 8, 0, 0); }
+  else if (v > 1.5) spawnFx('debris', P.x, P.y, 1);
+}
+
+// ---- santé ----
+function hurt(n, why) {
+  if (P.dead || n <= 0) return; P.hp -= n;
+  if (P.hp <= 0) { P.hp = 0; P.dead = true; P.deadT = 0; P.msg = why === 'feu' ? '🔥 Brûlé' : why === 'chute' ? '💥 Chute fatale' : why === 'noyade' ? '🌊 Noyé' : why === 'choc' ? '⚡ Électrocuté' : why === 'souffle' ? '💣 Explosion' : '💀 Mort'; if (!P.ragdoll) startRagdoll(1e9, 0, -0.5); else P.ragdoll = 1e9; }
+}
+function spawnPlayer(x, y) {
+  P.x = P.spawnX = x; P.y = P.spawnY = y; P.vx = P.vy = 0; P.hp = 100; P.dead = false; P.ragdoll = 0; P.burn = 0; P.stun = 0; P.air = 700; P.msg = ''; P.ground = false;
+  if (boxBlocked(P.x, P.y)) for (let k = 1; k < 40; k++) if (!boxBlocked(P.x, P.y - k)) { P.y -= k; break; }
+  pose(); for (let i = 0; i < 22; i++) prv[i] = pts[i];
+}
+// première cellule non aérienne en descendant depuis le haut (pour poser le bonhomme sur le sol ou à la surface de l'eau)
+function surfaceY(x) {
+  x = Math.max(0, Math.min(G.W - 1, Math.floor(x)));
+  for (let y = 0; y < G.H; y++) { const s = T.state[G.type[y * G.W + x]]; if (s === SOLID || s === POWDER || s === LIQUID) return y; }
+  return G.H - 1;
+}
+
+// ---- pose procédurale (marche, saut, outil) ----
+function ik(ax, ay, bx, by, l1, l2, wantY, wantX) { // genou/coude : deux os, on choisit le côté voulu
+  let dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 1e-3; const dm = l1 + l2 - 0.02; if (d > dm) { dx *= dm / d; dy *= dm / d; d = dm; bx = ax + dx; by = ay + dy; }
+  const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), mx = ax + dx * a / d, my = ay + dy * a / d, nx = -dy / d, ny = dx / d;
+  const c1 = [mx + nx * h, my + ny * h], c2 = [mx - nx * h, my - ny * h];
+  const s1 = wantY ? c1[1] * wantY : c1[0] * wantX, s2 = wantY ? c2[1] * wantY : c2[0] * wantX;
+  return s1 >= s2 ? c1 : c2;
+}
+function pose() {
+  const f = P.face, x = P.x, y = P.y, ph = P.phase, moving = Math.abs(P.vx) > 0.08 && P.ground;
+  const bob = moving ? Math.abs(Math.sin(ph)) * 0.6 : 0, lean = Math.max(-1.2, Math.min(1.2, P.vx * 1.4));
+  const hx = x, hy = y - 5.35 - bob + (P.ground ? 0 : -0.4), nx = hx + lean, ny = hy - 3.7;
+  set(2, hx, hy); set(1, nx, ny); set(0, nx + lean * 0.4 + f * 0.25, ny - 1.9);
+  const foot = (s, k) => {
+    if (!P.ground) return [x + s * 1.1 + f * 0.4 * k, y - 1.2 - (P.vy < 0 ? 0.8 : 0)];
+    if (!moving) return [x + s * 1.1, y];
+    const a = ph + (s > 0 ? Math.PI : 0); return [x + f * Math.sin(a) * 2.6, y - Math.max(0, Math.cos(a)) * 1.9];
+  };
+  const fl = foot(-1, 1), fr = foot(1, -1); set(8, fl[0], fl[1]); set(10, fr[0], fr[1]);
+  let k = ik(hx, hy, fl[0], fl[1], 2.9, 2.9, 0, f); set(7, k[0], k[1]); k = ik(hx, hy, fr[0], fr[1], 2.9, 2.9, 0, f); set(9, k[0], k[1]);
+  // bras gauche : balancement ; bras droit : outil (vise le pointeur)
+  const sw = moving ? Math.sin(ph) * 2.2 : 0, shy = ny + 0.3;
+  let hl = [nx - f * sw * 0.6, shy + 5.0 - (moving ? Math.abs(Math.cos(ph)) * 0.6 : 0)]; k = ik(nx, shy, hl[0], hl[1], 2.6, 2.6, 1, 0); set(3, k[0], k[1]); set(4, hl[0], hl[1]);
+  let hr;
+  if (P.using > 0) { const dx = P.ax - nx, dy = P.ay - shy, d = Math.hypot(dx, dy) || 1; hr = [nx + dx / d * 5.1, shy + dy / d * 5.1]; k = ik(nx, shy, hr[0], hr[1], 2.6, 2.6, 1, 0); }
+  else { hr = [nx + f * sw * 0.6, shy + 5.0 - (moving ? Math.abs(Math.sin(ph)) * 0.6 : 0)]; k = ik(nx, shy, hr[0], hr[1], 2.6, 2.6, 1, 0); }
+  set(5, k[0], k[1]); set(6, hr[0], hr[1]);
+}
+
+// ---- poupée de chiffon (Verlet) ----
+function startRagdoll(ticks, ix, iy) {
+  if (P.ragdoll <= 0) { pose(); for (let i = 0; i < 22; i += 2) { prv[i] = pts[i] - P.vx; prv[i + 1] = pts[i + 1] - P.vy; } }
+  P.ragdoll = Math.max(P.ragdoll, ticks); P.using = 0;
+  for (let i = 0; i < 22; i += 2) { prv[i] -= ix * (0.9 + (i % 5) * 0.06); prv[i + 1] -= iy * (0.9 + (i % 3) * 0.08); }
+}
+function ragdollStep() {
+  const liq = stateAt(pts[4], pts[5]) === LIQUID, g = liq ? 0.04 : 0.14, damp = liq ? 0.9 : 0.995;
+  for (let i = 0; i < 22; i += 2) {
+    const ox = pts[i], oy = pts[i + 1]; let vx = (ox - prv[i]) * damp, vy = (oy - prv[i + 1]) * damp + g;
+    vx = Math.max(-2.6, Math.min(2.6, vx)); vy = Math.max(-3.5, Math.min(4.5, vy));
+    prv[i] = ox; prv[i + 1] = oy; pts[i] = ox + vx; pts[i + 1] = oy + vy;
+  }
+  for (let it = 0; it < 6; it++) {
+    for (const [a, b, l] of LINKS) {
+      const dx = pts[2 * b] - pts[2 * a], dy = pts[2 * b + 1] - pts[2 * a + 1], d = Math.hypot(dx, dy) || 1e-3, k = (d - l) / d * 0.5;
+      pts[2 * a] += dx * k; pts[2 * a + 1] += dy * k; pts[2 * b] -= dx * k; pts[2 * b + 1] -= dy * k;
+    }
+    for (let i = 0; i < 22; i += 2) collidePoint(i);
+  }
+}
+function collidePoint(i) {
+  let x = pts[i], y = pts[i + 1]; const bx = Math.floor(x), by = Math.floor(y);
+  if (!blocks(bx, by)) return;
+  const ox = prv[i], oy = prv[i + 1];
+  if (!blocks(bx, Math.floor(oy))) { pts[i + 1] = oy; prv[i + 1] = oy + (y - oy) * 0.25; prv[i] = pts[i] - (pts[i] - prv[i]) * 0.85; }
+  else if (!blocks(Math.floor(ox), by)) { pts[i] = ox; prv[i] = ox + (x - ox) * 0.25; }
+  else { // coincé (enseveli) : on remonte doucement
+    for (let k = 1; k < 14; k++) if (!blocks(bx, by - k)) { pts[i + 1] = by - k + 0.5; prv[i + 1] = pts[i + 1]; break; }
+  }
+}
+function tryRecover() {
+  const hx = pts[4], foot = Math.max(pts[17], pts[21], pts[5] + 5.4); let sp = 0; for (let i = 0; i < 22; i++) sp += Math.abs(pts[i] - prv[i]); sp /= 22;
+  if (sp > 0.35 || stateAt(hx, foot + 1) === EMPTY && !blocks(Math.floor(hx), Math.floor(foot + 1)) && sp > 0.1) { P.ragdoll = 8; return; }
+  let y = Math.floor(foot + 0.4);
+  for (let k = 0; k < 14 && boxBlocked(hx, y); k++) y--;
+  if (boxBlocked(hx, y)) { P.ragdoll = 20; return; } // pas la place de se relever : on attend
+  P.x = hx; P.y = y; P.vx = P.vy = 0; P.ragdoll = 0; P.ground = true; P.face = pts[0] >= pts[2] ? 1 : -1;
+}
+
+// ---- environnement : dégâts de chaleur, acide, électricité, noyade ----
+function env() {
+  const x0 = Math.floor(P.x - BW - 0.5), x1 = Math.floor(P.x + BW + 0.5), y0 = Math.floor(P.y - BH), y1 = Math.floor(P.y);
+  let dmg = 0, fire = false, shock = false, liquidWater = false, acid = false;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    if (x < 0 || y < 0 || x >= G.W || y >= G.H) continue;
+    const i = y * G.W + x, t = G.type[i], tp = G.temp[i];
+    if (tp > 150) { dmg += Math.min(3, (tp - 120) / 300) * 0.07; if (tp > 300) fire = true; }
+    else if (tp < -40) dmg += Math.min(2, (-tp - 30) / 80) * 0.04;
+    if (!t) continue;
+    if (T.fire[t]) fire = true;
+    if (G.charge[i] || T.electric[t]) shock = true;
+    if (t === M.id.acide) acid = true;
+    if (T.state[t] === LIQUID && tp < 100 && t !== M.id.lave && t !== M.id.acide && t !== M.id.metal_fondu) liquidWater = true;
+  }
+  if (acid) dmg += 0.5;
+  if (fire && !liquidWater) P.burn = Math.max(P.burn, 150);
+  if (liquidWater) P.burn = 0;
+  if (P.burn > 0) { P.burn--; dmg += 0.1; if (rf() < 0.4) spawnFx(rf() < 0.5 ? 'smoke' : 'spark', P.x + (rf() - 0.5) * 3, P.y - 3 - rf() * 6, 1); }
+  if (dmg > 0) hurt(dmg, fire || P.burn > 0 ? 'feu' : 'chaleur');
+  if (shock && P.stun <= 0) { hurt(7, 'choc'); P.stun = 45; startRagdoll(60, (rf() - 0.5) * 3, -1.5); spawnFx('spark', P.x, P.y - 5, 3); }
+  // respiration : tête dans un liquide ou enterrée
+  const hs = stateAt(pts[0], pts[1]);
+  if (hs === LIQUID || hs === SOLID || hs === POWDER) { if (--P.air <= 0) { P.air = 0; hurt(0.4, 'noyade'); } } else P.air = Math.min(700, P.air + 6);
+}
+
+hooks.explosion = (cx, cy, r) => {
+  if (!P.on) return;
+  const dx = P.x - cx, dy = P.y - 5.5 - cy, d = Math.hypot(dx, dy) || 1, R = r * 2.6 + 2; if (d > R) return;
+  const f = 1 - d / R, imp = 1.2 + f * 4.2;
+  hurt(f * f * (r * 6 + 25), 'souffle'); if (d < r * 1.3) P.burn = Math.max(P.burn, 120);
+  startRagdoll(60 + f * 90, dx / d * imp, dy / d * imp - 1.2);
+};
+
+// ---- outils ----
+const bolts = []; // éclairs / arcs visibles : { pts:[[x,y]...], life, col }
+function bolt(x0, y0, x1, y1, col, wig, life = 4) {
+  const n = Math.max(3, Math.round(Math.hypot(x1 - x0, y1 - y0) / 2.2)), p = [[x0, y0]];
+  for (let k = 1; k < n; k++) { const t = k / n; p.push([x0 + (x1 - x0) * t + (rf() - 0.5) * wig, y0 + (y1 - y0) * t + (rf() - 0.5) * wig]); }
+  p.push([x1, y1]); bolts.push({ pts: p, life, col }); if (bolts.length > 24) bolts.shift();
+}
+// lance un rayon : renvoie { hit: index de la première cellule non vide (ou -1), last: dernière cellule vide, ex, ey: point d'arrivée }
+function ray(x0, y0, dx, dy, range) {
+  let last = -1, hit = -1, ex = x0, ey = y0;
+  for (let k = 1; k <= range; k++) {
+    const x = Math.floor(x0 + dx * k), y = Math.floor(y0 + dy * k); if (x < 0 || y < 0 || x >= G.W || y >= G.H) break;
+    const i = y * G.W + x; ex = x + 0.5; ey = y + 0.5;
+    if (G.type[i]) { hit = i; break; } last = i;
+  }
+  return { hit, last, ex, ey };
+}
+function useTool(mat) {
+  const nx = pts[2], ny = pts[3] + 0.3; let dx = P.ax - nx, dy = P.ay - ny; const d = Math.hypot(dx, dy);
+  if (d < 1) { dx = P.face; dy = 0; } else { dx /= d; dy /= d; }
+  if (Math.abs(dx) > 0.15) P.face = dx > 0 ? 1 : -1;
+  const hx = nx + dx * 5.1, hy = ny + dy * 5.1, W = G.W; P.using = 6;
+  switch (P.tool) {
+    case 0: { // étincelle : petit arc chaud qui enflamme les matières inflammables
+      if (P.cool > 0) break; P.cool = 2;
+      const r = ray(hx, hy, dx, dy, 14);
+      bolt(hx, hy, r.ex, r.ey, rf() < 0.5 ? '#ffe08a' : '#ffb347', 2.2, 3); spawnFx('spark', r.ex, r.ey, 2);
+      if (r.hit >= 0) { const t = G.type[r.hit]; G.temp[r.hit] = Math.min(4000, Math.max(G.temp[r.hit] + 70, T.sparkIgnite[t] ? 560 : 0)); if (T.hasFuel[t]) G.temp[r.hit] = Math.max(G.temp[r.hit], T.fuelT[t] + 5); }
+      else if (r.last >= 0 && rf() < 0.12) { setCell(r.last, M.FEU); G.life[r.last] = 5 + (rnd() % 8); }
+      break; }
+    case 1: { // éclair : décharge électrique propagée aux conducteurs
+      if (P.cool > 0) break; P.cool = 4;
+      const r = ray(hx, hy, dx, dy, 32);
+      bolt(hx, hy, r.ex, r.ey, rf() < 0.5 ? '#ffffff' : '#9fd8ff', 4.5, 5); spawnFx('spark', r.ex, r.ey, 3);
+      if (r.hit >= 0) {
+        const t = G.type[r.hit];
+        if (T.econd[t] > 0) G.charge[r.hit] = 8; else if (T.sparkIgnite[t]) G.temp[r.hit] = Math.max(G.temp[r.hit], 600); else G.temp[r.hit] = Math.min(4000, G.temp[r.hit] + 90);
+      }
+      if (r.last >= 0 && rf() < 0.5) { setCell(r.last, M.id.electricite); G.upd[r.last] = 0; }
+      break; }
+    case 2: { // flamme : jet de feu court
+      for (let k = 2; k <= 8; k++) {
+        const sp = (k * 0.22) * (rf() - 0.5) * 2, x = Math.floor(hx + dx * k - dy * sp), y = Math.floor(hy + dy * k + dx * sp);
+        if (x < 0 || y < 0 || x >= G.W || y >= G.H) break; const i = y * W + x;
+        if (G.type[i]) { G.temp[i] = Math.min(4000, G.temp[i] + 45); break; }
+        if (rf() < 0.4) { setCell(i, M.FEU); G.life[i] = 6 + (rnd() % 9); G.upd[i] = 0; }
+      }
+      break; }
+    case 3: { // jet : projette le matériau sélectionné
+      if (!mat) break;
+      if (T.state[mat] === SOLID) { // solide : on bâtit en posant une cellule au bout du rayon
+        if (P.cool > 0) break; P.cool = 2; const r = ray(hx, hy, dx, dy, 10); if (r.last >= 0) { setCell(r.last, mat); G.upd[r.last] = 0; }
+        break; }
+      for (let n = 0; n < 2; n++) {
+        const k = 3 + rf() * 3, sp = (rf() - 0.5) * 1.4, x = Math.floor(hx + dx * k - dy * sp), y = Math.floor(hy + dy * k + dx * sp);
+        if (x < 0 || y < 0 || x >= G.W || y >= G.H) continue; const i = y * W + x; if (!G.type[i]) { setCell(i, mat); G.upd[i] = 0; }
+      }
+      break; }
+    case 4: { // pioche : creuse la matière (sauf murs)
+      if (P.cool > 0) break; P.cool = 3;
+      const r = ray(hx, hy, dx, dy, 10); bolt(hx, hy, r.ex, r.ey, '#c9d2e6', 0.6, 2);
+      if (r.hit >= 0) {
+        const cx = r.hit % W, cy = (r.hit / W) | 0;
+        for (let yy = -2; yy <= 2; yy++) for (let xx = -2; xx <= 2; xx++) {
+          if (xx * xx + yy * yy > 5) continue; const x = cx + xx, y = cy + yy; if (x < 0 || y < 0 || x >= G.W || y >= G.H) continue;
+          const i = y * W + x, t = G.type[i]; if (t && !T.immune[t]) { killCell(i); G.upd[i] = 0; if (rf() < 0.3) spawnFx('debris', x, y, 1); }
+        }
+      }
+      break; }
+  }
+}
+
+// ---- un pas de simulation du bonhomme (60 par seconde) ----
+function updatePlayer(mat) {
+  P.cool--; if (P.stun > 0) P.stun--; if (P.using > 0) P.using--;
+  for (let i = bolts.length - 1; i >= 0; i--) if (--bolts[i].life <= 0) bolts.splice(i, 1);
+  if (P.dead) { if (++P.deadT > 190) { spawnPlayer(P.spawnX, P.spawnY); } else { ragdollStep(); syncFromRag(); } return; }
+  env();
+  if (P.ragdoll > 0) {
+    ragdollStep(); syncFromRag(); P.ragdoll--;
+    if (P.ragdoll <= 0 && !P.dead) tryRecover();
+  } else {
+    const liq = stateAt(P.x, P.y - 4) === LIQUID; P.inLiquid = liq;
+    const dir = (keys.right - keys.left) * (P.stun > 0 ? 0 : 1), maxV = liq ? 0.34 : 0.62;
+    if (dir) { P.vx += dir * (P.ground ? 0.2 : 0.07); P.vx = Math.max(-maxV, Math.min(maxV, P.vx)); P.face = dir; } else P.vx *= P.ground ? 0.7 : 0.98;
+    if (liq) { P.vy = P.vy * 0.88 + 0.025; if (keys.up) P.vy -= 0.12; }
+    else { P.vy += 0.17; if (keys.up && P.ground) { P.vy = -2.3; P.ground = false; } }
+    P.vy = Math.max(-4, Math.min(6, P.vy));
+    moveX(P.vx); moveY(P.vy);
+    if (boxBlocked(P.x, P.y)) { // enseveli (sable tombé dessus…) : on remonte, sinon écrasement
+      let ok = false; for (let k = 1; k <= 8; k++) if (!boxBlocked(P.x, P.y - k)) { P.y -= k; ok = true; break; }
+      if (!ok) { hurt(0.9, 'écrasé'); P.vy = 0; }
+    }
+    P.ground = P.vy >= 0 && boxBlocked(P.x, P.y + 0.12);
+    if (P.ground && Math.abs(P.vx) > 0.05) P.phase += Math.abs(P.vx) * 0.62;
+    pose();
+  }
+  if (P.stun <= 0 && !P.dead && P.ragdoll <= 0 && (P.firing || keys.use)) useTool(mat);
+}
+function syncFromRag() { P.x = pts[4]; P.y = Math.max(pts[17], pts[21], pts[5] + 5.4); P.vx = pts[4] - prv[4]; P.vy = pts[5] - prv[5]; }
+
+// ---- dessin (style fil de fer) ----
+const TOOL_COL = ['#ffd27a', '#bfe6ff', '#ff9a40', '#9be7a8', '#d0d6e6'];
+function drawPlayer(ctx, cs, vx, vy) {
+  const X = k => (pts[2 * k] - vx) * cs, Y = k => (pts[2 * k + 1] - vy) * cs, t = performance.now();
+  let col = '#eaf6ff'; if (P.dead) col = '#8a8f9c'; else if (P.stun > 0) col = Math.floor(t / 60) % 2 ? '#ffffff' : '#ffe56b'; else if (P.burn > 0) col = Math.floor(t / 80) % 2 ? '#ffb060' : '#ff7a30';
+  ctx.save(); ctx.globalAlpha = 1; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.6, cs * 0.5); ctx.shadowColor = col; ctx.shadowBlur = cs * 1.8;
+  ctx.beginPath();
+  const seg = (a, b, c) => { ctx.moveTo(X(a), Y(a)); ctx.lineTo(X(b), Y(b)); if (c !== undefined) ctx.lineTo(X(c), Y(c)); };
+  seg(1, 2); seg(1, 3, 4); seg(1, 5, 6); seg(2, 7, 8); seg(2, 9, 10); seg(0, 1);
+  ctx.stroke();
+  ctx.beginPath(); ctx.arc(X(0), Y(0), 1.7 * cs, 0, 6.2832); ctx.stroke();
+  ctx.shadowBlur = 0; ctx.fillStyle = col; const ex = X(0) + P.face * 0.7 * cs, ey = Y(0) - 0.2 * cs, er = Math.max(1, cs * 0.28); ctx.beginPath(); ctx.arc(ex, ey, er, 0, 6.2832); ctx.fill();
+  if (P.using > 0 && !P.dead) { ctx.shadowColor = TOOL_COL[P.tool]; ctx.shadowBlur = cs * 3; ctx.fillStyle = TOOL_COL[P.tool]; ctx.beginPath(); ctx.arc(X(6), Y(6), cs * 0.9, 0, 6.2832); ctx.fill(); }
+  for (const b of bolts) {
+    ctx.globalAlpha = Math.min(1, b.life / 3); ctx.strokeStyle = b.col; ctx.shadowColor = b.col; ctx.shadowBlur = cs * 2.5; ctx.lineWidth = Math.max(1.2, cs * 0.45);
+    ctx.beginPath(); b.pts.forEach((p, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, (p[0] - vx) * cs, (p[1] - vy) * cs)); ctx.stroke();
+  }
+  ctx.restore();
+  if (!P.dead) { ctx.save(); ctx.globalAlpha = 0.55; ctx.strokeStyle = TOOL_COL[P.tool]; ctx.lineWidth = 1; const mx = (P.ax - vx + 0.5) * cs, my = (P.ay - vy + 0.5) * cs, r = Math.max(4, cs * 1.2); ctx.beginPath(); ctx.arc(mx, my, r, 0, 6.2832); ctx.moveTo(mx - r * 1.6, my); ctx.lineTo(mx - r * 0.6, my); ctx.moveTo(mx + r * 0.6, my); ctx.lineTo(mx + r * 1.6, my); ctx.stroke(); ctx.restore(); }
+}
+
+// ---- storage.js ----
+// storage.js — sauvegarde locale (3 emplacements), export / import de fichier, réglages persistants.
+
+
+const LAYERS = ['type', 'temp', 'life', 'flag', 'col', 'charge', 'tint'];
+const bytes = a => new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+function rle(u) { // [valeur, répétitions<=255]*
+  const out = []; for (let i = 0; i < u.length;) { let n = 1; while (n < 255 && i + n < u.length && u[i + n] === u[i]) n++; out.push(u[i], n); i += n; } return out;
+}
+const unrle = (a, len) => { const u = new Uint8Array(len); let p = 0; for (let i = 0; i < a.length; i += 2) { u.fill(a[i], p, p + a[i + 1]); p += a[i + 1]; } return u; };
+const b64 = a => { let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray ? a.subarray(i, i + 8192) : a.slice(i, i + 8192)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+function serialize() {
+  const layers = {};
+  for (const k of LAYERS) layers[k] = b64(Uint8Array.from(rle(bytes(G[k]))));
+  return { app: 'particle-world', v: 1, world: WORLD.on, W: G.W, H: G.H, palette: M.list.map(m => m.id), layers };
+}
+
+// charge un monde sauvegardé ; il est posé en bas à gauche de la grille actuelle (rogné si plus grand)
+function deserialize(o) {
+  if (!o || o.app !== 'particle-world' || !o.layers) throw new Error('fichier invalide');
+  const { W: sw, H: sh } = o;
+  if (o.world) { newWorld(sw, sh); WORLD.on = true; } // grand monde : la grille prend la taille de la sauvegarde
+  else if (WORLD.on) { WORLD.on = false; G.type = null; if (WORLD.onLoad) WORLD.onLoad('sandbox'); } // retour au bac à sable plein écran
+  const map = o.palette.map(id => M.id[id] ?? 0), size = sw * sh;
+  const dst = { type: G.type, temp: G.temp, life: G.life, flag: G.flag, col: G.col, charge: G.charge, tint: G.tint };
+  for (const k of LAYERS) { dst[k].fill(k === 'temp' ? 20 : 0); }
+  const src = {};
+  for (const k of LAYERS) { const u = unrle(Array.from(unb64(o.layers[k])), size * (k === 'temp' ? 2 : 1)); src[k] = k === 'temp' ? new Int16Array(u.buffer) : u; }
+  const mw = Math.min(sw, G.W), mh = Math.min(sh, G.H);
+  for (let y = 0; y < mh; y++) {
+    const sy = sh - 1 - y, dy = G.H - 1 - y; // ancrage en bas
+    for (let x = 0; x < mw; x++) {
+      const s = sy * sw + x, d = dy * G.W + x;
+      for (const k of LAYERS) dst[k][d] = k === 'type' ? map[src[k][s]] : src[k][s];
+    }
+  }
+  if (WORLD.onLoad) WORLD.onLoad(o.world ? 'world' : 'same');
+}
+
+const safe = (f, dflt) => { try { return f(); } catch { return dflt; } };
+const saveSlot = n => safe(() => { localStorage.setItem('pw_slot_' + n, JSON.stringify(serialize())); return true; }, false);
+const hasSlot = n => safe(() => !!localStorage.getItem('pw_slot_' + n), false);
+const loadSlot = n => safe(() => { deserialize(JSON.parse(localStorage.getItem('pw_slot_' + n))); return true; }, false);
+
+function exportFile() {
+  const blob = new Blob([JSON.stringify(serialize())], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mon-monde.particleworld.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const importFile = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { try { deserialize(JSON.parse(r.result)); res(); } catch (e) { rej(e); } }; r.onerror = rej; r.readAsText(file); });
+
+// réglages persistants
+function saveSettings() { safe(() => localStorage.setItem('pw_settings', JSON.stringify(SIM))); }
+function loadSettings(defaultPreset) {
+  const o = safe(() => JSON.parse(localStorage.getItem('pw_settings')), null);
+  applyPreset(o && o.preset ? o.preset : defaultPreset);
+  if (o) for (const k in o) if (k in SIM) SIM[k] = o[k];
+}
+
+// ---- main.js ----
+// main.js — chargement des données, interface, boucle de jeu.
+
+
+
+
+
+
+
+
+
+
+const $ = id => document.getElementById(id);
+const CATS = [['base', 'Base'], ['construction', 'Construction'], ['liquides', 'Liquides'], ['gaz', 'Gaz'], ['explosif', 'Explosifs'], ['chimie', 'Chimie'], ['naturel', 'Nature'], ['vivant', 'Vivant'], ['special', 'Spécial'], ['sources', 'Sources'], ['derive', 'Dérivés']];
+const TOOL_UI = { pinceau: ['🖌️', 'Pinceau'], gomme: ['🧽', 'Gomme'], pipette: ['💧', 'Pipette'], deplacer: ['✋', 'Déplacer'], vue: ['🔍', 'Vue'], chaleur: ['🔥', 'Chaleur'], froid: ['❄️', 'Froid'], vent: ['🌬️', 'Vent'] };
+
+async function loadData() {
+  if (window.__PW_DATA__) return window.__PW_DATA__;
+  const [materials, reactions] = await Promise.all(['materials', 'reactions'].map(n => fetch(`src/data/${n}.json`).then(r => r.json())));
+  return { materials, reactions };
+}
+
+let CS = 4, lastCS = 0, paused = false, speed = 1, vwCur = 0, vhCur = 0;
+const stage = $('stage'), world = $('world'), cvs = [$('cv'), $('glow'), $('fx')];
+
+// ---- caméra : la grille peut être plus grande que l'écran ; on n'affiche (et ne simule) que la fenêtre utile ----
+const stageSize = () => [stage.clientWidth - 12, stage.clientHeight - 12];
+function clampCam() {
+  CAM.x = Math.max(0, Math.min(G.W - CAM.vw, CAM.x)); CAM.y = Math.max(0, Math.min(G.H - CAM.vh, CAM.y));
+}
+function setupView(force) { // recalcule la taille de la fenêtre selon le zoom (CAM.cs) et reconfigure le rendu si besoin
+  const [cw, ch] = stageSize(); if (cw < 80 || ch < 80) return;
+  const minCS = Math.max(cw / G.W, ch / G.H, 0.25, Math.min(CAM.base || 99, Math.sqrt(cw * ch / 280000))); // on ne rend jamais plus de ~280 000 cellules à l'écran
+  CAM.cs = Math.max(minCS, Math.min(24, CAM.cs));
+  const vw = Math.min(G.W, Math.ceil(cw / CAM.cs)), vh = Math.min(G.H, Math.ceil(ch / CAM.cs));
+  if (force || vw !== vwCur || vh !== vhCur || CS !== CAM.cs) {
+    vwCur = vw; vhCur = vh; CS = CAM.cs; CAM.vw = vw; CAM.vh = vh;
+    initRenderer(cvs, vw, vh, CS);
+    world.style.width = vw * CS + 'px'; world.style.height = vh * CS + 'px';
+  }
+  CAM.vw = vw; CAM.vh = vh; clampCam(); updateZoomLabel();
+}
+function updateZoomLabel() { const b = $('zreset'); if (b) b.textContent = `🔍 ×${(CAM.cs / CAM.base).toFixed(1).replace('.0', '')}`; }
+function layout() {
+  const [cw, ch] = stageSize(); if (cw < 80 || ch < 80) return;
+  if (!WORLD.on) { // bac à sable : la grille épouse l'écran
+    const ncs = Math.max(1.5, Math.round(Math.sqrt(cw * ch / SIM.cells) * 2) / 2);
+    const w = Math.floor(cw / ncs), h = Math.floor(ch / ncs);
+    if (w !== G.W || h !== G.H || ncs !== lastCS) {
+      if (G.type && ncs !== lastCS) remapWorld(w, h); else resizeWorld(w, h);
+      lastCS = ncs; CAM.base = CAM.cs = ncs; CAM.x = CAM.y = 0;
+    }
+  } else if (!CAM.base) CAM.base = CAM.cs;
+  setupView(true);
+}
+function zoomAt(cx, cy, f) { // zoom centré sur un point de l'écran (la cellule sous le doigt reste en place)
+  const r = fxc.getBoundingClientRect(), wx = CAM.x + (cx - r.left) / CAM.cs, wy = CAM.y + (cy - r.top) / CAM.cs;
+  CAM.cs *= f; setupView(); const cs = CAM.cs; CAM.x = wx - (cx - r.left) / cs; CAM.y = wy - (cy - r.top) / cs; clampCam();
+}
+function panBy(dxPx, dyPx) { CAM.x -= dxPx / CAM.cs; CAM.y -= dyPx / CAM.cs; clampCam(); }
+function centerCam(x, y) { CAM.x = x - CAM.vw / 2; CAM.y = y - CAM.vh / 2; clampCam(); }
+// région simulée : en monde, uniquement autour de la caméra (budget de cellules lié au réglage de réalisme)
+function simRegion() {
+  if (!WORLD.on) return [0, 0, G.W, G.H];
+  const m = 20; let x0 = Math.floor(CAM.x) - m, y0 = Math.floor(CAM.y) - m, x1 = x0 + CAM.vw + 2 * m, y1 = y0 + CAM.vh + 2 * m;
+  const area = (x1 - x0) * (y1 - y0), budget = Math.max(40000, SIM.cells * 1.3);
+  if (area > budget) { const f = Math.sqrt(budget / area), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hw = (x1 - x0) * f / 2, hh = (y1 - y0) * f / 2; x0 = Math.floor(cx - hw); x1 = Math.ceil(cx + hw); y0 = Math.floor(cy - hh); y1 = Math.ceil(cy + hh); }
+  return [Math.max(0, x0), Math.max(0, y0), Math.min(G.W, x1), Math.min(G.H, y1)];
+}
+
+function buildUI() {
+  const cats = $('cats'), mats = $('mats'), tools = $('tools');
+  let curCat = 'base';
+  const swatch = m => `<span class="sw" style="background:rgb(${M.list[m].color.join(',')})"></span>`;
+  const showMats = () => {
+    mats.innerHTML = '';
+    M.list.forEach((d, i) => {
+      if (!i || d.cat !== curCat) return;
+      const b = document.createElement('button'); b.className = 'chip' + (state.material === i ? ' on' : ''); b.dataset.m = i;
+      b.innerHTML = swatch(i) + d.name; b.onclick = () => selectMaterial(i); mats.appendChild(b);
+    });
+  };
+  window.selectMaterial = i => {
+    state.material = i; if (state.tool !== 'pinceau') setTool('pinceau');
+    const c = M.list[i].cat; if (c !== curCat) { curCat = c; [...cats.children].forEach(b => b.classList.toggle('on', b.dataset.c === c)); }
+    showMats();
+  };
+  CATS.forEach(([c, label]) => {
+    const b = document.createElement('button'); b.className = 'tab' + (c === curCat ? ' on' : ''); b.dataset.c = c; b.textContent = label;
+    b.onclick = () => { curCat = c; [...cats.children].forEach(x => x.classList.toggle('on', x === b)); showMats(); }; cats.appendChild(b);
+  });
+  TOOLS.forEach(t => {
+    const b = document.createElement('button'); b.className = 'tool' + (t === state.tool ? ' on' : ''); b.dataset.t = t; b.title = TOOL_UI[t][1];
+    b.innerHTML = `<span>${TOOL_UI[t][0]}</span><small>${TOOL_UI[t][1]}</small>`; b.onclick = () => setTool(t); tools.appendChild(b);
+  });
+  showMats();
+  $('size').oninput = e => { state.size = +e.target.value; };
+  $('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? '▶' : '⏸'; };
+  document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => { speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b)); });
+  $('night').onclick = () => { view.night = !view.night; $('night').classList.toggle('on', view.night); };
+  $('reset').onclick = () => { clearWorld(); clearFx(); };
+  buildPanel();
+}
+
+// ---- panneau Réalisme / monde ----
+function buildPanel() {
+  const panel = $('panel'), msg = t => { $('msg').textContent = t; };
+  const refresh = () => {
+    document.querySelectorAll('#presets .btn').forEach(b => b.classList.toggle('on', b.dataset.p === SIM.preset));
+    $('presetHint').textContent = PRESETS[SIM.preset] ? `Préréglage « ${PRESETS[SIM.preset].label} » : ${PRESETS[SIM.preset].cells.toLocaleString('fr')} cellules.` : 'Réglage personnalisé.';
+    FLAGS.forEach(([k]) => { $('f_' + k).checked = !!SIM[k]; });
+    $('res').value = SIM.cells; $('resVal').textContent = SIM.cells.toLocaleString('fr') + ' cellules';
+    $('vmax').value = SIM.vmax; $('vmaxVal').textContent = SIM.vmax; $('glowChk').checked = SIM.glow;
+  };
+  const changed = relayout => { SIM.preset = 'perso'; saveSettings(); refresh(); if (relayout) layout(); };
+  for (const [k, p] of Object.entries(PRESETS)) {
+    const b = document.createElement('button'); b.className = 'btn'; b.dataset.p = k; b.textContent = p.label;
+    b.onclick = () => { applyPreset(k); saveSettings(); refresh(); layout(); }; $('presets').appendChild(b);
+  }
+  FLAGS.forEach(([k, label]) => {
+    const l = document.createElement('label'); l.className = 'flag'; l.innerHTML = `<input type="checkbox" id="f_${k}"> ${label}`;
+    l.firstChild.onchange = e => { SIM[k] = e.target.checked; changed(false); }; $('flags').appendChild(l);
+  });
+  $('res').onchange = e => { SIM.cells = +e.target.value; changed(true); };
+  $('res').oninput = e => { $('resVal').textContent = (+e.target.value).toLocaleString('fr') + ' cellules'; };
+  $('vmax').oninput = e => { SIM.vmax = +e.target.value; changed(false); };
+  $('glowChk').onchange = e => { SIM.glow = e.target.checked; changed(false); };
+  for (let n = 1; n <= 3; n++) {
+    const sv = document.createElement('button'), ld = document.createElement('button'); sv.className = ld.className = 'btn';
+    sv.textContent = `💾 Sauver ${n}`; ld.textContent = hasSlot(n) ? `📂 Charger ${n}` : `📂 Charger ${n} (vide)`;
+    sv.onclick = () => { msg(saveSlot(n) ? `Monde sauvegardé dans l'emplacement ${n}.` : "Sauvegarde impossible (stockage du navigateur indisponible ou plein)."); ld.textContent = `📂 Charger ${n}`; };
+    ld.onclick = () => { if (loadSlot(n)) { clearFx(); msg(`Emplacement ${n} chargé.`); } else msg(`Emplacement ${n} vide.`); };
+    $('slots').append(sv, ld);
+  }
+  $('export').onclick = () => { exportFile(); msg('Fichier exporté.'); };
+  $('import').onclick = () => $('file').click();
+  $('file').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { await importFile(f); clearFx(); msg('Monde importé.'); } catch { msg("Fichier invalide."); } e.target.value = ''; };
+  $('settings').onclick = () => { refresh(); panel.classList.add('open'); };
+  $('close').onclick = () => panel.classList.remove('open');
+  panel.onclick = e => { if (e.target === panel) panel.classList.remove('open'); };
+}
+function setTool(t) { state.tool = t; document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.t === t)); }
+
+// ---- mondes procéduraux, mode explorateur ----
+function followCam() { // la caméra suit le bonhomme en douceur
+  CAM.x += (P.x - CAM.vw / 2 - CAM.x) * 0.14; CAM.y += (P.y - 5 - CAM.vh / 2 - CAM.y) * 0.14; clampCam();
+}
+function setExplore(on) {
+  P.on = on; P.firing = false; releaseKeys();
+  $('explore').classList.toggle('on', on); $('actions').hidden = !on; $('tools').hidden = on; $('ctl').hidden = !on || !matchMedia('(pointer:coarse)').matches; $('hp').hidden = !on;
+  if (on) { setTool('pinceau'); const x = Math.floor(CAM.x + CAM.vw / 2); spawnPlayer(x, surfaceY(x)); P.ax = x + 10; P.ay = surfaceY(x) - 6; CAM.x = P.x - CAM.vw / 2; CAM.y = P.y - CAM.vh / 2; clampCam(); }
+}
+function updateHp() {
+  if (!P.on) return;
+  $('hp').querySelector('i').style.width = P.hp + '%'; $('hp').querySelector('span').textContent = P.dead ? P.msg + ' — réapparition…' : P.burn > 0 ? '🔥 en feu' : P.air < 500 ? '🫧 manque d\'air' : '';
+  [...$('actions').children].forEach((b, i) => b.classList.toggle('on', i === P.tool));
+}
+function buildWorldUI() {
+  let size = 'moyenne'; const panel = $('wpanel'), hint = $('wsizeHint'), msg = t => { $('wmsg').textContent = t; };
+  const showHint = () => { const s = SIZES[size]; hint.textContent = `${(s.w * s.h).toLocaleString('fr')} cellules au total. Seule la zone proche de la caméra est simulée.`; };
+  for (const [k, s] of Object.entries(SIZES)) {
+    const b = document.createElement('button'); b.className = 'btn' + (k === size ? ' on' : ''); b.dataset.k = k; b.innerHTML = `${s.label}<br><small>${s.w}×${s.h}</small>`;
+    b.onclick = () => { size = k; document.querySelectorAll('#wsizes .btn').forEach(x => x.classList.toggle('on', x === b)); showHint(); }; $('wsizes').appendChild(b);
+  }
+  showHint(); $('seed').value = randomSeed(); $('dice').onclick = () => { $('seed').value = randomSeed(); };
+  ACTIONS.forEach(([ic, name], i) => {
+    const b = document.createElement('button'); b.className = 'tool'; b.innerHTML = `<span>${ic}</span><small>${name}</small>`; b.onclick = () => { P.tool = i; updateHp(); }; $('actions').appendChild(b);
+  });
+  for (const [id, key] of [['kl', 'left'], ['kr', 'right'], ['ku', 'up']]) {
+    const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); setKey(key, 1); });
+    for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, () => setKey(key, 0));
+  }
+  const build = async empty => {
+    const seed = parseInt($('seed').value, 10) || randomSeed(); $('seed').value = seed;
+    for (const id of ['wgen', 'wempty', 'wsand']) $(id).disabled = true;
+    const wasExplore = P.on; if (wasExplore) setExplore(false);
+    clearFx(); paused = true;
+    try {
+      msg('Génération…'); await new Promise(r => setTimeout(r, 30));
+      const r = await generate(size, seed, (f, t) => msg(`${t} ${Math.round(f * 100)} %`), empty);
+      WORLD.on = true; CAM.base = CAM.cs = matchMedia('(pointer:coarse)').matches ? 3 : 4; CAM.x = CAM.y = 0; setupView(true);
+      centerCam(r.x, r.y - 8); panel.classList.remove('open');
+      if (!empty) { setExplore(true); spawnPlayer(r.x, r.y); P.ax = r.x + 12; P.ay = r.y - 6; followCam(); }
+      msg('');
+    } catch (e) { msg('Erreur de génération : ' + e.message); }
+    for (const id of ['wgen', 'wempty', 'wsand']) $(id).disabled = false;
+    paused = false; $('pause').textContent = '⏸';
+  };
+  $('wgen').onclick = () => build(false); $('wempty').onclick = () => build(true);
+  $('wsand').onclick = () => { if (P.on) setExplore(false); WORLD.on = false; G.type = null; lastCS = 0; layout(); clearFx(); panel.classList.remove('open'); };
+  $('worldBtn').onclick = () => panel.classList.add('open'); $('wclose').onclick = () => panel.classList.remove('open');
+  panel.onclick = e => { if (e.target === panel) panel.classList.remove('open'); };
+  $('explore').onclick = () => setExplore(!P.on);
+  WORLD.onLoad = kind => { // après chargement d'une sauvegarde / import
+    if (kind === 'sandbox') { lastCS = 0; layout(); }
+    else if (kind === 'world') { CAM.base = CAM.cs = CAM.cs || 4; setupView(true); centerCam(G.W / 2, G.H * 0.4); }
+    if (P.on) setExplore(true);
+  };
+}
+
+// ---- entrées pointeur ----
+let down = false, px = 0, py = 0, cx = 0, cy = 0;
+const fxc = $('fx');
+const pos = e => { const r = fxc.getBoundingClientRect(); return [Math.floor(CAM.ix + (e.clientX - r.left) / CAM.cs), Math.floor(CAM.iy + (e.clientY - r.top) / CAM.cs)]; };
+const ptrs = new Map(); let panning = false, pinch = null;
+const pinchState = () => { const [a, b] = [...ptrs.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+fxc.addEventListener('pointerdown', e => {
+  fxc.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 2) { down = false; panning = false; P.firing = false; pinch = pinchState(); return; } // deux doigts : pincer pour zoomer / déplacer
+  if (P.on && e.button === 0) { [P.ax, P.ay] = pos(e); P.firing = true; return; } // mode explorateur : le pointeur vise et utilise l'outil du bonhomme
+  if (e.button === 1 || e.button === 2 || state.tool === 'vue') { panning = true; return; }
+  down = true; [cx, cy] = pos(e); px = cx; py = cy; applyTool(cx, cy, px, py, window.selectMaterial); if (state.tool === 'pipette') down = false;
+});
+fxc.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId), ox = p ? p.x : e.clientX, oy = p ? p.y : e.clientY; if (p) { p.x = e.clientX; p.y = e.clientY; }
+  if (pinch && ptrs.size >= 2) { const n = pinchState(); zoomAt(n.x, n.y, n.d / pinch.d); if (!P.on) panBy(n.x - pinch.x, n.y - pinch.y); pinch = n; return; }
+  if (P.on) { [P.ax, P.ay] = pos(e); return; }
+  if (panning) { panBy(e.clientX - ox, e.clientY - oy); return; }
+  if (down) [cx, cy] = pos(e);
+});
+const up = e => { ptrs.delete(e.pointerId); down = false; P.firing = false; if (ptrs.size < 2) pinch = null; if (!ptrs.size) panning = false; };
+fxc.addEventListener('pointerup', up); fxc.addEventListener('pointercancel', up);
+fxc.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.2 : 1 / 1.2); }, { passive: false });
+const stageCenter = () => { const r = stage.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+$('zin').onclick = () => zoomAt(...stageCenter(), 1.4); $('zout').onclick = () => zoomAt(...stageCenter(), 1 / 1.4); $('zreset').onclick = () => { CAM.cs = CAM.base; setupView(); };
+fxc.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (P.on && handleKey(e, true)) { e.preventDefault(); return; }
+  if (e.code === 'Space' || e.code === 'KeyP') { e.preventDefault(); $('pause').click(); }
+});
+addEventListener('keyup', e => { if (P.on) handleKey(e, false); });
+addEventListener('blur', () => releaseKeys());
+
+// ---- boucle ----
+let last = performance.now(), acc = 0, ema = 16, hudT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const t0 = performance.now(), dt = Math.min(now - last, 50); last = now; acc += dt;
+  if (down) { // interpole le pinceau entre deux positions pour des traits continus
+    const n = state.tool === 'pinceau' || state.tool === 'gomme' || state.tool === 'chaleur' || state.tool === 'froid' ? Math.max(Math.abs(cx - px), Math.abs(cy - py), 1) : 1;
+    for (let k = 1; k <= n; k++) applyTool(Math.round(px + (cx - px) * k / n), Math.round(py + (cy - py) * k / n), px, py, window.selectMaterial);
+    px = cx; py = cy;
+  }
+  let reg = simRegion();
+  if (!paused) {
+    const ticks = Math.min(2, Math.floor(acc / 16.6)); acc -= ticks * 16.6; if (acc > 33) acc = 0;
+    if (P.on) for (let s = 0; s < ticks; s++) updatePlayer(state.material);
+    if (P.on) { followCam(); reg = simRegion(); }
+    for (let s = 0, tot = ticks * speed; s < tot; s++) { step(reg[0], reg[1], reg[2], reg[3]); if (performance.now() - t0 > 30) break; }
+  } else acc = 0;
+  render(P.on ? drawPlayer : null);
+  ema = ema * 0.95 + (performance.now() - t0) * 0.05; setFxQuality(SIM.fx * (ema > 30 ? 0.4 : ema > 20 ? 0.7 : 1));
+  if (now - hudT > 500) {
+    hudT = now; let n = 0; const ty = G.type; for (let y = reg[1]; y < reg[3]; y++) for (let x = reg[0], i = y * G.W + reg[0]; x < reg[2]; x++, i++) if (ty[i]) n++;
+    $('hud').textContent = `${n} particules · ${ema.toFixed(1)} ms` + (WORLD.on ? ` · monde ${G.W}×${G.H}` : '');
+    updateHp();
+  }
+}
+
+(async () => {
+  const data = await loadData();
+  initMaterials(data.materials); initReactions(data.reactions);
+  loadSettings(matchMedia('(pointer:coarse)').matches ? 'normal' : 'realiste');
+  buildUI(); buildWorldUI(); layout();
+  new ResizeObserver(() => { clearTimeout(layout.t); layout.t = setTimeout(layout, 150); }).observe(stage);
+  window.__pw = { P, CAM, WORLD, generate, setExplore, zoomAt, simRegion, react, G, M, T, SIM, applyPreset, step, state, setTool, setCell, layout }; // accès pour les tests / la console
+  requestAnimationFrame(frame);
+})();
+
+})();
+</script>
+</body>
+</html>

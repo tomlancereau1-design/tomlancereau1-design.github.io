@@ -1,0 +1,1144 @@
+{
+"_doc": "a,b = matériaux (id, @solid/@powder/@liquid/@gas/@fuel, ou * = tout sauf mur/antimatière). to=[résultat a, résultat b] ('=' garde, 'vide', ou '@explode:rayon'). chance = proba par contact et par pas. prio = priorité (la plus haute teste en premier). heat=[Δ°C a, Δ°C b]. cost=[coût a, coût b] retiré à la 'vie' (force de l'acide...). dir = up/down/side : position du voisin b par rapport à a. minT/maxT = température de a. req = matériau devant toucher a. fx = effet visuel ou @refill/@tint. sym:false = réaction à sens unique. Chaque cellule ne réagit qu'une fois par pas, et chaque réaction a sa propre probabilité : pas de déclenchement à chaque image.",
+"reactions": [
+{
+"a": "antimatiere",
+"b": "*",
+"to": [
+"vide",
+"vide"
+],
+"chance": 1,
+"prio": 100,
+"fx": "annihilate"
+},
+{
+"a": "gaz_explosif",
+"b": "feu",
+"to": [
+"@explode:6",
+"="
+],
+"chance": 1,
+"prio": 60
+},
+{
+"a": "gaz_explosif",
+"b": "plasma",
+"to": [
+"@explode:6",
+"="
+],
+"chance": 1,
+"prio": 60
+},
+{
+"a": "gaz_explosif",
+"b": "lave",
+"to": [
+"@explode:6",
+"="
+],
+"chance": 0.8,
+"prio": 60
+},
+{
+"a": "gaz_explosif",
+"b": "electricite",
+"to": [
+"@explode:6",
+"="
+],
+"chance": 1,
+"prio": 60
+},
+{
+"a": "eau",
+"b": "lave",
+"to": [
+"vapeur",
+"pierre"
+],
+"chance": 0.5,
+"prio": 50,
+"fx": "steam",
+"heat": [
+0,
+-400
+]
+},
+{
+"a": "eau_salee",
+"b": "lave",
+"to": [
+"vapeur",
+"pierre"
+],
+"chance": 0.5,
+"prio": 50,
+"fx": "steam",
+"heat": [
+0,
+-400
+]
+},
+{
+"a": "eau",
+"b": "metal_fondu",
+"to": [
+"vapeur",
+"metal"
+],
+"chance": 0.4,
+"prio": 50,
+"fx": "steam"
+},
+{
+"a": "eau",
+"b": "verre_fondu",
+"to": [
+"vapeur",
+"verre"
+],
+"chance": 0.4,
+"prio": 50,
+"fx": "steam"
+},
+{
+"a": "eau",
+"b": "plasma",
+"to": [
+"vapeur",
+"vide"
+],
+"chance": 0.6,
+"prio": 50,
+"fx": "steam"
+},
+{
+"a": "eau",
+"b": "feu",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.5,
+"prio": 50,
+"fx": "steam",
+"heat": [
+-10,
+0
+]
+},
+{
+"a": "eau",
+"b": "electricite",
+"to": [
+"=",
+"="
+],
+"chance": 0.2,
+"prio": 40,
+"fx": "bubble"
+},
+{
+"a": "lave",
+"b": "glace",
+"to": [
+"=",
+"vapeur"
+],
+"chance": 0.4,
+"prio": 45,
+"fx": "steam"
+},
+{
+"a": "feu",
+"b": "glace",
+"to": [
+"vapeur",
+"eau"
+],
+"chance": 0.25,
+"prio": 45,
+"fx": "steam"
+},
+{
+"a": "feu",
+"b": "neige",
+"to": [
+"vide",
+"eau"
+],
+"chance": 0.3,
+"prio": 45,
+"fx": "steam"
+},
+{
+"a": "gaz_froid",
+"b": "feu",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.3,
+"prio": 45
+},
+{
+"a": "plasma",
+"b": "metal",
+"to": [
+"=",
+"metal_fondu"
+],
+"chance": 0.25,
+"prio": 40,
+"fx": "spark"
+},
+{
+"a": "plasma",
+"b": "sable",
+"to": [
+"=",
+"verre"
+],
+"chance": 0.3,
+"prio": 40,
+"fx": "spark"
+},
+{
+"a": "plasma",
+"b": "pierre",
+"to": [
+"=",
+"lave"
+],
+"chance": 0.05,
+"prio": 40,
+"fx": "spark"
+},
+{
+"a": "plasma",
+"b": "poudre_metal",
+"to": [
+"=",
+"metal_fondu"
+],
+"chance": 0.4,
+"prio": 40
+},
+{
+"a": "lave",
+"b": "sable",
+"to": [
+"=",
+"verre_fondu"
+],
+"chance": 0.15,
+"prio": 30,
+"fx": "spark"
+},
+{
+"a": "feu",
+"b": "sable",
+"to": [
+"=",
+"="
+],
+"chance": 0.5,
+"prio": 20,
+"heat": [
+0,
+35
+]
+},
+{
+"a": "lave",
+"b": "pierre",
+"to": [
+"=",
+"="
+],
+"chance": 0.5,
+"prio": 20,
+"heat": [
+0,
+60
+]
+},
+{
+"a": "lave",
+"b": "@fuel",
+"to": [
+"=",
+"="
+],
+"chance": 0.4,
+"prio": 20,
+"heat": [
+0,
+100
+]
+},
+{
+"a": "feu",
+"b": "@fuel",
+"to": [
+"=",
+"="
+],
+"chance": 0.6,
+"prio": 20,
+"heat": [
+0,
+120
+]
+},
+{
+"a": "electricite",
+"b": "@fuel",
+"to": [
+"=",
+"="
+],
+"chance": 0.3,
+"prio": 20,
+"heat": [
+0,
+90
+],
+"fx": "spark"
+},
+{
+"a": "electricite",
+"b": "eau_salee",
+"to": [
+"=",
+"="
+],
+"chance": 0.2,
+"prio": 20,
+"fx": "bubble"
+},
+{
+"a": "eau",
+"b": "terre",
+"to": [
+"vide",
+"boue"
+],
+"chance": 0.1,
+"prio": 30
+},
+{
+"a": "eau",
+"b": "sable",
+"to": [
+"vide",
+"sable_humide"
+],
+"chance": 0.04,
+"prio": 30
+},
+{
+"a": "eau",
+"b": "sel",
+"to": [
+"eau_salee",
+"vide"
+],
+"chance": 0.06,
+"prio": 30,
+"fx": "bubble"
+},
+{
+"a": "eau",
+"b": "cendre",
+"to": [
+"boue",
+"vide"
+],
+"chance": 0.03,
+"prio": 30
+},
+{
+"a": "eau",
+"b": "glace",
+"to": [
+"=",
+"="
+],
+"chance": 0.2,
+"prio": 30,
+"heat": [
+-15,
+5
+]
+},
+{
+"a": "eau",
+"b": "acide",
+"to": [
+"=",
+"="
+],
+"chance": 0.1,
+"prio": 30,
+"fx": "bubble",
+"heat": [
+6,
+6
+],
+"cost": [
+0,
+3
+]
+},
+{
+"a": "eau",
+"b": "gel",
+"to": [
+"=",
+"gel"
+],
+"chance": 0.01,
+"prio": 30
+},
+{
+"a": "eau",
+"b": "gaz_froid",
+"to": [
+"glace",
+"vide"
+],
+"chance": 0.08,
+"prio": 30
+},
+{
+"a": "eau",
+"b": "plante",
+"to": [
+"vide",
+"="
+],
+"chance": 0.03,
+"prio": 30,
+"fx": "@refill",
+"sym": false
+},
+{
+"a": "plante",
+"b": "eau",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.03,
+"prio": 30,
+"fx": "@refill",
+"sym": false
+},
+{
+"a": "acide",
+"b": "metal",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.02,
+"prio": 30,
+"cost": [
+8,
+0
+],
+"fx": "bubble"
+},
+{
+"a": "acide",
+"b": "pierre",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.012,
+"prio": 30,
+"cost": [
+10,
+0
+],
+"fx": "bubble"
+},
+{
+"a": "acide",
+"b": "bois",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.08,
+"prio": 30,
+"cost": [
+6,
+0
+],
+"fx": "bubble"
+},
+{
+"a": "acide",
+"b": "terre",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.06,
+"prio": 30,
+"cost": [
+5,
+0
+],
+"fx": "bubble"
+},
+{
+"a": "acide",
+"b": "sable",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.04,
+"prio": 30,
+"cost": [
+5,
+0
+],
+"fx": "bubble"
+},
+{
+"a": "acide",
+"b": "plante",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.1,
+"prio": 30,
+"cost": [
+4,
+0
+],
+"fx": "bubble"
+},
+{
+"a": "acide",
+"b": "glace",
+"to": [
+"=",
+"eau"
+],
+"chance": 0.1,
+"prio": 30,
+"cost": [
+4,
+0
+],
+"fx": "bubble"
+},
+{
+"a": "acide",
+"b": "poudre_metal",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.08,
+"prio": 30,
+"cost": [
+4,
+0
+],
+"fx": "bubble"
+},
+{
+"a": "vapeur",
+"b": "glace",
+"to": [
+"eau",
+"="
+],
+"chance": 0.3,
+"prio": 30,
+"fx": "drop"
+},
+{
+"a": "vapeur",
+"b": "gaz_froid",
+"to": [
+"eau",
+"="
+],
+"chance": 0.3,
+"prio": 30,
+"fx": "drop"
+},
+{
+"a": "neige",
+"b": "neige",
+"to": [
+"glace",
+"="
+],
+"chance": 0.0003,
+"prio": 10,
+"dir": "up",
+"sym": false
+},
+{
+"a": "graine",
+"b": "boue",
+"to": [
+"plante",
+"="
+],
+"chance": 0.02,
+"prio": 30,
+"sym": false
+},
+{
+"a": "graine",
+"b": "terre",
+"to": [
+"plante",
+"="
+],
+"chance": 0.01,
+"prio": 30,
+"req": "eau",
+"sym": false
+},
+{
+"a": "gel",
+"b": "@powder",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.05,
+"prio": 20,
+"fx": "absorb",
+"sym": false
+},
+{
+"a": "cristal",
+"b": "fluo",
+"to": [
+"=",
+"cristal"
+],
+"chance": 0.01,
+"prio": 30,
+"fx": "spark"
+},
+{
+"a": "fluo",
+"b": "@solid",
+"to": [
+"=",
+"="
+],
+"chance": 0.08,
+"prio": 10,
+"fx": "@tint",
+"sym": false
+},
+{
+"a": "fluo",
+"b": "@powder",
+"to": [
+"=",
+"="
+],
+"chance": 0.08,
+"prio": 10,
+"fx": "@tint",
+"sym": false
+},
+{
+"a": "@igniter",
+"b": "hydrogene",
+"to": [
+"=",
+"@explode:4"
+],
+"chance": 1,
+"prio": 60
+},
+{
+"a": "@igniter",
+"b": "poudre_noire",
+"to": [
+"=",
+"@explode:3"
+],
+"chance": 1,
+"prio": 60
+},
+{
+"a": "@igniter",
+"b": "dynamite",
+"to": [
+"=",
+"@explode:9"
+],
+"chance": 1,
+"prio": 60
+},
+{
+"a": "oxygene",
+"b": "feu",
+"to": [
+"feu",
+"="
+],
+"chance": 0.1,
+"prio": 15
+},
+{
+"a": "virus",
+"b": "plante",
+"to": [
+"=",
+"virus"
+],
+"chance": 0.05,
+"prio": 20,
+"sym": false
+},
+{
+"a": "virus",
+"b": "graine",
+"to": [
+"=",
+"virus"
+],
+"chance": 0.08,
+"prio": 20,
+"sym": false
+},
+{
+"a": "virus",
+"b": "bois",
+"to": [
+"=",
+"virus"
+],
+"chance": 0.015,
+"prio": 20,
+"sym": false
+},
+{
+"a": "virus",
+"b": "boue",
+"to": [
+"=",
+"virus"
+],
+"chance": 0.02,
+"prio": 20,
+"sym": false
+},
+{
+"a": "acide",
+"b": "virus",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.2,
+"prio": 30,
+"cost": [
+3,
+0
+],
+"fx": "bubble"
+},
+{
+"a": "metal",
+"b": "eau",
+"to": [
+"rouille",
+"="
+],
+"chance": 0.0008,
+"prio": 5,
+"sym": false
+},
+{
+"a": "metal",
+"b": "eau_salee",
+"to": [
+"rouille",
+"="
+],
+"chance": 0.004,
+"prio": 5,
+"sym": false
+},
+{
+"a": "sodium",
+"b": "eau",
+"to": [
+"@explode:3",
+"hydrogene"
+],
+"chance": 0.4,
+"prio": 50
+},
+{
+"a": "sodium",
+"b": "eau_salee",
+"to": [
+"@explode:3",
+"hydrogene"
+],
+"chance": 0.4,
+"prio": 50
+},
+{
+"a": "sodium",
+"b": "acide",
+"to": [
+"@explode:3",
+"="
+],
+"chance": 0.4,
+"prio": 50
+},
+{
+"a": "chaux",
+"b": "eau",
+"to": [
+"chaux_eteinte",
+"vide"
+],
+"chance": 0.1,
+"prio": 30,
+"heat": [
+160,
+0
+],
+"fx": "steam"
+},
+{
+"a": "bicarbonate",
+"b": "vinaigre",
+"to": [
+"co2",
+"eau"
+],
+"chance": 0.2,
+"prio": 30,
+"fx": "bubble"
+},
+{
+"a": "ciment",
+"b": "eau",
+"to": [
+"beton",
+"vide"
+],
+"chance": 0.02,
+"prio": 30
+},
+{
+"a": "sucre",
+"b": "eau",
+"to": [
+"vide",
+"sirop"
+],
+"chance": 0.05,
+"prio": 30,
+"fx": "bubble"
+},
+{
+"a": "sel",
+"b": "glace",
+"to": [
+"vide",
+"eau_salee"
+],
+"chance": 0.05,
+"prio": 30,
+"heat": [
+0,
+-30
+]
+},
+{
+"a": "co2",
+"b": "feu",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.4,
+"prio": 45
+},
+{
+"a": "co2",
+"b": "plasma",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.2,
+"prio": 45
+},
+{
+"a": "charbon",
+"b": "plasma",
+"to": [
+"=",
+"diamant"
+],
+"chance": 0.02,
+"prio": 40
+},
+{
+"a": "lave",
+"b": "azote",
+"to": [
+"obsidienne",
+"gaz_froid"
+],
+"chance": 0.5,
+"prio": 45
+},
+{
+"a": "lave",
+"b": "eau_salee",
+"to": [
+"=",
+"vapeur"
+],
+"chance": 0.3,
+"prio": 45,
+"fx": "steam"
+},
+{
+"a": "neon",
+"b": "electricite",
+"to": [
+"=",
+"="
+],
+"chance": 0.1,
+"prio": 20,
+"fx": "spark"
+},
+{
+"a": "uranium",
+"b": "eau",
+"to": [
+"=",
+"="
+],
+"chance": 0.1,
+"prio": 10,
+"heat": [
+0,
+12
+]
+},
+{
+"a": "puits",
+"b": "*",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.6,
+"prio": 90,
+"sym": false,
+"fx": "absorb"
+},
+{
+"a": "champignon",
+"b": "bois",
+"to": [
+"=",
+"champignon"
+],
+"chance": 0.01,
+"prio": 20,
+"sym": false
+},
+{
+"a": "champignon",
+"b": "boue",
+"to": [
+"=",
+"champignon"
+],
+"chance": 0.02,
+"prio": 20,
+"sym": false
+},
+{
+"a": "champignon",
+"b": "plante",
+"to": [
+"=",
+"champignon"
+],
+"chance": 0.01,
+"prio": 20,
+"sym": false
+},
+{
+"a": "algue",
+"b": "eau",
+"to": [
+"=",
+"algue"
+],
+"chance": 0.004,
+"prio": 20,
+"sym": false
+},
+{
+"a": "poisson",
+"b": "algue",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.05,
+"prio": 20,
+"sym": false
+},
+{
+"a": "acide",
+"b": "poisson",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.2,
+"prio": 30,
+"cost": [
+3,
+0
+],
+"fx": "bubble"
+},
+{
+"a": "acide",
+"b": "champignon",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.1,
+"prio": 30,
+"cost": [
+3,
+0
+],
+"fx": "bubble"
+},
+{
+"a": "acide",
+"b": "algue",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.1,
+"prio": 30,
+"cost": [
+3,
+0
+],
+"fx": "bubble"
+},
+{
+"a": "acide",
+"b": "cuivre",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.03,
+"prio": 30,
+"cost": [
+6,
+0
+],
+"fx": "bubble"
+},
+{
+"a": "acide",
+"b": "beton",
+"to": [
+"=",
+"vide"
+],
+"chance": 0.006,
+"prio": 30,
+"cost": [
+8,
+0
+],
+"fx": "bubble"
+},
+{
+"a": "@igniter",
+"b": "nitro",
+"to": [
+"=",
+"@explode:7"
+],
+"chance": 1,
+"prio": 60
+},
+{
+"a": "@igniter",
+"b": "bombe",
+"to": [
+"=",
+"@explode:15"
+],
+"chance": 0.6,
+"prio": 60
+},
+{
+"a": "@igniter",
+"b": "poussiere",
+"to": [
+"=",
+"="
+],
+"chance": 0.6,
+"prio": 60,
+"heat": [
+0,
+400
+]
+},
+{
+"a": "@igniter",
+"b": "vapeur_alcool",
+"to": [
+"=",
+"="
+],
+"chance": 1,
+"prio": 60,
+"heat": [
+0,
+400
+]
+}
+]
+}
