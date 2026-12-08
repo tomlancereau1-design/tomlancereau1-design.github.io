@@ -12,12 +12,16 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.
 #app{display:flex;flex-direction:column;height:100%;height:100dvh}
 #hud{padding:calc(env(safe-area-inset-top) + 8px) 12px 6px;border-bottom:1px solid var(--line)}
 .r1{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
-.big{font:600 19px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--fire)}
+.big{font:600 clamp(24px,3.2vw,46px)/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--fire)}
 .gold .big{color:var(--gold)}
 small,.dim{color:var(--dim);font-size:11px}
-#prog{position:relative;height:17px;margin-top:6px;border:1px solid #5a4333;border-radius:3px;overflow:hidden}
+#hud small{font-size:clamp(12px,1.35vw,18px)}
+#rate,#srate{font-size:clamp(13px,1.5vw,20px);color:#d8a070}
+#hud .r1{align-items:center;gap:6px 18px}
+#hud{padding-top:calc(env(safe-area-inset-top) + 10px);padding-bottom:8px}
+#prog{position:relative;height:clamp(21px,2.4vw,32px);margin-top:6px;border:1px solid #5a4333;border-radius:3px;overflow:hidden}
 #pbar{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,rgba(255,90,30,.3),rgba(255,210,100,.5))}
-#ptxt{position:relative;font-size:10px;line-height:15px;padding:0 6px;letter-spacing:.05em;color:#ffe9c4;white-space:nowrap}
+#ptxt{position:relative;font-size:clamp(11px,1.3vw,16px);line-height:clamp(19px,2.2vw,30px);padding:0 6px;letter-spacing:.05em;color:#ffe9c4;white-space:nowrap}
 #main{flex:1;min-height:0;position:relative}
 .view{position:absolute;inset:0;display:none;flex-direction:column}
 .view.on{display:flex}
@@ -42,6 +46,12 @@ button:disabled{opacity:.4}
 .card.sel{border-color:var(--fire);box-shadow:0 0 10px rgba(255,138,61,.45)}
 .card.dis{opacity:.55}.card.lock{opacity:.3;border-style:dashed}
 .scroll{overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:10px 12px;flex:1;min-height:0}
+@media(min-width:900px){
+  #info,#ninfo{font-size:15px}
+  .card{width:112px;font-size:12.5px}.card canvas{width:42px;height:42px}
+  button{font-size:13px}
+  .toast{font-size:14px}
+}
 #tabs{display:flex;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 #tabs button{flex:1;border:0;border-radius:0;padding:14px 0;color:var(--dim)}
 #tabs button.on{color:var(--fire);box-shadow:0 -2px 0 var(--fire) inset}
@@ -294,6 +304,14 @@ function removeAt(k){
   const i=G.grid[k];if(i==null)return 0;
   delete G.grid[k];recalc();
   const r=Math.floor(cost(i)*ST.refund);G.heat+=r;return r;
+}
+function replace(k,i){
+  const old=G.grid[k];if(old==null)return place(k,i);
+  if(old===i)return'Déjà posé';
+  if(!ST.unl.has(i))return'Objet verrouillé';
+  const h0=G.heat;removeAt(k);
+  if(G.heat<cost(i)){G.heat=h0;G.grid[k]=old;recalc();return'Pas assez de chaleur'}
+  G.heat-=cost(i);G.grid[k]=i;recalc();return'ok';
 }
 function moveCell(a,b){
   const c=CK[b];if(!c||c.d>ST.radius||G.grid[b]!=null||G.grid[a]==null)return false;
@@ -548,9 +566,11 @@ function focusKey(){
 function computePrev(id){
   const out={},it=ITEMS[id],plain=it.sup?0:it.p*ST.t[id]*P.glob,b0=P.base;let best=null,mx=0;
   for(const c of ALL){
-    if(c.d>ST.radius||G.grid[c.k]!=null)continue;
-    G.grid[c.k]=id;recalc();const g=P.base-b0;delete G.grid[c.k];
-    out[c.k]={g,x:plain>0?g/plain:0};if(g>mx){mx=g;best=c.k}
+    if(c.d>ST.radius)continue;
+    const old=G.grid[c.k];if(old===id)continue;
+    G.grid[c.k]=id;recalc();const g=P.base-b0;
+    if(old==null)delete G.grid[c.k];else G.grid[c.k]=old;
+    out[c.k]={g,x:plain>0?g/plain:0,rep:old!=null};if(g>mx){mx=g;best=c.k}
   }
   recalc();return{out,mx,best,id};
 }
@@ -574,7 +594,8 @@ function drawFoyer(t){
   const FK=focusKey(),FR=FK?rel(FK):null,PV=PREV&&SEL&&SEL.t==='item'?PREV:null;
   if(PV){
     for(const k in PV.out){
-      const c=CK[k],[x,y]=hexPos(c.q,c.r),o=PV.out[k],r=PV.mx>0?o.g/PV.mx:0;
+      const c=CK[k],[x,y]=hexPos(c.q,c.r),o=PV.out[k],r=PV.mx>0?Math.max(0,o.g)/PV.mx:0;
+      if(o.rep&&o.g<=0)continue;
       ctx.beginPath();hexPath(ctx,x,y,HS*.95);ctx.fillStyle=`rgba(120,255,160,${.03+.17*r})`;ctx.fill();
       if(k===PV.best||k===HOV){ctx.strokeStyle=k===PV.best?'#7dff9a':'#ffd36b';ctx.lineWidth=2;ctx.globalAlpha=k===PV.best?.6+.4*Math.sin(t*4):1;ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=1.3}
     }
@@ -622,7 +643,8 @@ function drawFoyer(t){
     ctx.textAlign='center';ctx.textBaseline='middle';
     for(const k in PV.out){
       const c=CK[k],[x,y]=hexPos(c.q,c.r),o=PV.out[k];if(o.g<=0)continue;
-      ctx.globalAlpha=.55+.45*(PV.mx>0?o.g/PV.mx:0);ctx.fillStyle=k===PV.best?'#cfffdc':'#7dff9a';
+      ctx.globalAlpha=o.rep?1:.55+.45*(PV.mx>0?o.g/PV.mx:0);ctx.fillStyle=k===PV.best?'#cfffdc':'#7dff9a';
+      if(o.rep){ctx.fillStyle='#8fe3ff';ctx.font='600 11px ui-monospace,monospace';ctx.fillText('↻ +'+fmt(o.g),x,y+HS*.5);continue}
       ctx.font='600 11px ui-monospace,monospace';ctx.fillText((k===PV.best?'★ ':'')+'+'+fmt(o.g),x,y-4);
       if(o.x>1.02){ctx.font='10px ui-monospace,monospace';ctx.fillStyle=CHAIN;ctx.fillText('×'+fx(o.x),x,y+10)}
     }
@@ -826,8 +848,8 @@ CF.tap=(x,y)=>{
   if(!c||c.d>ST.radius){SEL=null;updInfo();return}
   const occ=G.grid[k]!=null;
   if(SEL&&SEL.t==='item'){
-    if(occ){SEL={t:'cell',k}}
-    else{const res=place(k,SEL.id);if(res==='ok'){const[x2,y2]=hexPos(q,r);RP.push({x:x2,y:y2,l:0});chime([392+SEL.id*20],.03);afterChange()}else toast(res)}
+    if(occ&&G.grid[k]===SEL.id){SEL={t:'cell',k}}
+    else{const res=occ?replace(k,SEL.id):place(k,SEL.id);if(res==='ok'){const[x2,y2]=hexPos(q,r);RP.push({x:x2,y:y2,l:0});chime([392+SEL.id*20],.03);afterChange()}else toast(res)}
   }else if(SEL&&SEL.t==='cell'){
     if(k===SEL.k)SEL=null;
     else if(occ)SEL={t:'cell',k};
@@ -857,10 +879,16 @@ function itemHTML(id){
 }
 function updInfo(){
   const f=focusKey();let h;
-  if(f)h=cellHTML(f)+(SEL&&SEL.t==='cell'&&SEL.k===f?'<br><span class="dim">Touchez un hexagone vide pour le déplacer.</span>':'');
+  if(f){
+    h=cellHTML(f);
+    if(SEL&&SEL.t==='item'&&G.grid[f]!==SEL.id){
+      const o=PREV&&PREV.id===SEL.id&&PREV.out[f],ni=ITEMS[SEL.id];
+      h+=`<br>Toucher ici <b style="color:#8fe3ff">remplace</b> par ${ni.n}${o?` : <b style="color:${o.g>0?'#7dff9a':'#ff9a8a'}">${o.g>=0?'+':'−'}${fmt(Math.abs(o.g))}/s</b>`:''} (ancien objet remboursé).`;
+    }else if(SEL&&SEL.t==='cell'&&SEL.k===f)h+='<br><span class="dim">Touchez un hexagone vide pour le déplacer.</span>';
+  }
   else if(SEL&&SEL.t==='item'){
     h=itemHTML(SEL.id);const hk=HOV&&PREV&&PREV.id===SEL.id&&PREV.out[HOV];
-    h+=hk?`<br>Ici : <b style="color:#7dff9a">+${fmt(hk.g)}/s</b>${hk.x>1.02?` (×${fx(hk.x)} grâce aux voisins)`:''}`:'<br><span class="dim">Nombres verts = gain si posé là, ★ = meilleure case.</span>';
+    h+=hk?`<br>Ici : <b style="color:#7dff9a">+${fmt(hk.g)}/s</b>${hk.x>1.02?` (×${fx(hk.x)} grâce aux voisins)`:''}`:'<br><span class="dim">Nombres verts = gain si posé là, ★ = meilleure case, ↻ = gain en remplaçant.</span>';
   }else h=G.clicks<1&&P.placed===0?'Touchez le feu pour souffler. À 10 de chaleur, choisissez une Brindille puis posez-la sur un hexagone.':'Choisissez un objet puis un hexagone. Touchez un objet posé pour voir ses voisins. <span class="dim">Bouton ? : guide des synergies.</span>';
   $('#info').innerHTML=h;
   $('#b-rem').classList.toggle('hide',!(SEL&&SEL.t==='cell'));
@@ -887,7 +915,7 @@ function openGuide(){
   <p class="note"><span class="sw" style="border-color:#e29bff"></span><b style="color:#e29bff">Aura</b> (trait plein, couleur du support) : un support (Soufflet, Lentille, Réflecteur, Foyer sacré, Couronne) renforce tous les producteurs autour de lui.</p>
   <p class="note">Les flèches vont du donneur vers le receveur. Sur PC, survolez un objet ; sur mobile, touchez-le : ses voisins s'allument en couleur et le détail du bonus s'affiche sous le foyer.</p>
   <h3>Placer malin</h3>
-  <p class="note">• Choisissez un objet dans l'étagère : un nombre vert apparaît sur chaque case libre (gain en chaleur/s), ★ marque la meilleure.<br>• Un support au centre d'un anneau de 6 producteurs donne l'effet maximal.<br>• Déplacer un objet est gratuit : réorganisez sans crainte.<br>• Dans l'arbre, Alchimie renforce chaînes et auras ; Foyer ajoute des cases, la diversité et le bonus de foyer plein.</p>
+  <p class="note">• Choisissez un objet dans l'étagère : un nombre vert apparaît sur chaque case libre (gain en chaleur/s), ★ marque la meilleure.<br>• Un support au centre d'un anneau de 6 producteurs donne l'effet maximal.<br>• Poser un objet sur une case occupée la remplace : l'ancien est remboursé. Déplacer un objet est gratuit.<br>• Dans l'arbre, Alchimie renforce chaînes et auras ; Foyer ajoute des cases, la diversité et le bonus de foyer plein.</p>
   <h3>Équipements</h3>`+ITEMS.map((it,i)=>{
     const o=un.has(i),nd=TREE.find(n=>n.type==='unlock'&&n.arg===i);
     return `<div class="gi ${o?'':'lk'}"><canvas width="80" height="80" data-k="i${i}"></canvas><div><b style="color:${it.col}">${it.n}</b><p class="dim">${o?tip(i):'Verrouillé'+(nd?` — compétence « ${nd.n} » (branche ${BR[nd.br].n}).`:'.')}</p></div></div>`;
