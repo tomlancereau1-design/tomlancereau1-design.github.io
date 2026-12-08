@@ -7,123 +7,143 @@
 body{margin:0;font-family:system-ui,sans-serif;background:radial-gradient(#145c43,#072a1f);color:#f4efe0;min-height:100vh;display:flex;justify-content:center}
 main{width:100%;max-width:560px;padding:16px}
 h1{text-align:center;color:#e8c55b;margin:8px 0 16px}
-.box{background:#0006;border:1px solid #e8c55b55;border-radius:14px;padding:16px;margin-bottom:12px;text-align:center}
+.box{background:#0006;border:1px solid #e8c55b55;border-radius:14px;padding:14px;margin-bottom:12px;text-align:center}
+.box.turn{border:2px solid #e8c55b}
 button{background:#e8c55b;color:#222;border:0;border-radius:8px;padding:10px 16px;font-size:1rem;font-weight:700;margin:4px;cursor:pointer}
 button:disabled{opacity:.4}button.alt{background:#fff3;color:#fff}
-input{padding:10px;border-radius:8px;border:0;font-size:1rem;text-transform:uppercase;width:120px;text-align:center}
+input{padding:10px;border-radius:8px;border:0;font-size:1rem;width:150px;text-align:center;margin:4px}
+.up{text-transform:uppercase;width:110px}
 .code{font-size:2.4rem;letter-spacing:.3em;color:#e8c55b;font-weight:800}
 .hand{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;min-height:84px;margin:8px 0}
 .c{width:56px;height:80px;background:#fff;color:#111;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;font-weight:700}
 .c.r{color:#c22}.c.h{background:repeating-linear-gradient(45deg,#a22,#a22 6px,#811 6px,#811 12px)}
 .chips{color:#e8c55b;font-weight:700}.msg{font-size:1.2rem;font-weight:700;margin:8px 0}
+small{opacity:.75}
 </style></head>
 <body><main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 // ====== À MODIFIER ======
-const SUPABASE_URL = "https://pzaxgimbvztmhnecbzkp.supabase.co";
-const SUPABASE_KEY = "sb_publishable_4Ityn4soX0fCHmu4Je9E4A_Mx60OO93";
+const SUPABASE_URL = "https://VOTRE-PROJET.supabase.co";
+const SUPABASE_KEY = "VOTRE_CLE_ANON_PUBLIQUE";
 // ========================
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-const me = localStorage.cg_id || (localStorage.cg_id = crypto.randomUUID());
 const $ = document.getElementById('app');
 const SU = ['♠','♥','♦','♣'], RK = ['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-let room = null, code = null, chan = null;
+const GN = { war: 'Bataille', bj: 'Blackjack duel' };
+let user = null, room = null, code = null, settling = -1, notice = '', selGame = 'war', selMax = 2, chan = null;
 
+const rpc = async (fn, a, quiet) => { const { data, error } = await sb.rpc(fn, a); if (error) { if (!quiet) alert(error.message); return null; } return data === null ? true : data; };
+const cred = () => ({ p_pseudo: user.pseudo, p_pin: user.pin });
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const newDeck = () => shuffle([...Array(52)].map((_, i) => ({ r: i % 13 + 1, s: i / 13 | 0 })));
 const rank = c => c.r === 1 ? 14 : c.r;
 const total = h => { let t = 0, a = 0; h.forEach(c => { if (c.r === 1) { a++; t += 11; } else t += Math.min(c.r, 10); }); while (t > 21 && a--) t -= 10; return t; };
-const initState = () => ({ chips: { p1: 1000, p2: 1000 }, game: 'war', phase: 'bet', bets: { p1: 0, p2: 0 }, bet: 0, hands: { p1: [], p2: [] }, deck: [], turn: 'p1', res: null });
-const role = () => room.p1 === me ? 'p1' : room.p2 === me ? 'p2' : null;
 
-function resolve(s) {
-  const [a, b] = [s.hands.p1, s.hands.p2]; let w = null, t;
-  if (s.game === 'war') { const x = rank(a[0]), y = rank(b[0]); w = x > y ? 'p1' : y > x ? 'p2' : null; t = w ? '' : 'Égalité'; }
-  else { const x = total(a), y = total(b); t = `${x} contre ${y}`;
-    if (x > 21 && y > 21) w = null; else if (x > 21) w = 'p2'; else if (y > 21) w = 'p1'; else w = x > y ? 'p1' : y > x ? 'p2' : null; }
-  if (w) { const l = w === 'p1' ? 'p2' : 'p1'; s.chips[w] += s.bet; s.chips[l] -= s.bet; }
-  s.res = { w, t }; s.phase = 'result';
+async function login(p, pin, quiet) {
+  const d = await rpc('cg_login', { p_pseudo: p, p_pin: pin }, quiet); if (!d) return false;
+  user = { pseudo: d.pseudo, pin, chips: d.chips };
+  localStorage.cg_user = JSON.stringify({ p: d.pseudo, pin });
+  notice = d.created ? 'Compte créé : 100 jetons offerts !' : d.bonus ? `🎁 Bonus quotidien : +${d.bonus} jetons` : '';
+  return true;
 }
+
+// ---------- Logique de jeu (sur une copie de l'état) ----------
+function startBet(s) { const a = room.players.filter(p => (s.chips[p] || 0) > 0); s.active = a; s.bets = {}; s.hands = {}; s.res = null; s.phase = a.length < 2 ? 'over' : 'bet'; }
 function deal(s) {
-  s.bet = Math.min(s.bets.p1, s.bets.p2); s.deck = newDeck(); s.res = null;
-  const n = s.game === 'war' ? 1 : 2;
-  s.hands = { p1: s.deck.splice(0, n), p2: s.deck.splice(0, n) };
-  if (s.game === 'war') resolve(s); else { s.phase = 'play'; s.turn = 'p1'; }
+  s.bet = Math.min(...Object.values(s.bets)); s.deck = newDeck(); s.round++; s.turn = 0;
+  const n = room.game === 'war' ? 1 : 2; s.active.forEach(p => s.hands[p] = s.deck.splice(0, n));
+  if (room.game === 'war') resolve(s); else s.phase = 'play';
 }
-const adv = (s, r) => { if (r === 'p1') s.turn = 'p2'; else resolve(s); };
-const A = {
-  game: g => act((s) => { s.game = g; s.bets = { p1: 0, p2: 0 }; }),
-  bet: n => act((s, r) => { s.bets[r] = Math.min(n, s.chips[r]); if (s.bets.p1 && s.bets.p2) deal(s); }),
-  hit: () => act((s, r) => { s.hands[r].push(s.deck.shift()); if (total(s.hands[r]) > 21) resolve(s); }),
-  stand: () => act((s, r) => adv(s, r)),
-  next: () => act(s => { s.phase = 'bet'; s.bets = { p1: 0, p2: 0 }; s.hands = { p1: [], p2: [] }; s.res = null; }),
-  reset: () => act(s => { s.chips = { p1: 1000, p2: 1000 }; s.phase = 'bet'; s.bets = { p1: 0, p2: 0 }; s.hands = { p1: [], p2: [] }; s.res = null; }),
-  create: async () => {
-    const c = Math.random().toString(36).slice(2, 6).toUpperCase();
-    const { error } = await sb.from('cardgame_rooms').insert({ code: c, p1: me, state: initState() });
-    if (error) return alert(error.message); enter(c);
-  },
-  join: async () => {
-    const c = document.getElementById('jc').value.trim().toUpperCase();
-    const { data } = await sb.from('cardgame_rooms').select().eq('code', c).maybeSingle();
-    if (!data) return alert('Salle introuvable');
-    if (data.p1 !== me && data.p2 !== me) {
-      if (data.p2) return alert('Salle pleine');
-      const { error } = await sb.from('cardgame_rooms').update({ p2: me }).eq('code', c).is('p2', null);
-      if (error) return alert(error.message);
-    }
-    enter(c);
-  },
-  leave: () => { localStorage.removeItem('cg_code'); location.reload(); }
-};
+function resolve(s) {
+  const sc = p => room.game === 'war' ? rank(s.hands[p][0]) : (total(s.hands[p]) > 21 ? -1 : total(s.hands[p]));
+  const best = Math.max(...s.active.map(sc)), W = s.active.filter(p => sc(p) === best), L = s.active.filter(p => sc(p) !== best), delta = {};
+  if (L.length) { L.forEach(p => delta[p] = -s.bet); W.forEach(p => delta[p] = Math.floor(s.bet * L.length / W.length)); }
+  s.res = { W, L, delta }; s.phase = 'result';
+}
+const adv = s => { s.turn++; if (s.turn >= s.active.length) resolve(s); };
 
 async function act(fn) {
-  const r = role(); const s = structuredClone(room.state);
-  fn(s, r); const v = room.version;
-  const { data } = await sb.from('cardgame_rooms').update({ state: s, version: v + 1, updated_at: new Date().toISOString() })
-    .eq('code', code).eq('version', v).select().single();
-  if (data) { room = data; render(); } else refresh();
+  const s = structuredClone(room.state), v = room.version; fn(s);
+  const ok = await rpc('cg_write_state', { ...cred(), p_code: code, p_state: s, p_version: v });
+  if (ok === true) { room = { ...room, state: s, version: v + 1 }; render(); } else refresh();
 }
+const me = () => user.pseudo;
+const A = {
+  login: async () => { if (await login(document.getElementById('lp').value, document.getElementById('lpin').value)) render(); },
+  logout: () => { localStorage.removeItem('cg_user'); localStorage.removeItem('cg_code'); location.reload(); },
+  sel: (g, m) => { if (g) selGame = g; if (m) selMax = m; render(); },
+  create: async () => { const c = await rpc('cg_create_room', { ...cred(), p_game: selGame, p_max: selMax }); if (c && c !== true) enter(c); },
+  join: async () => { const c = document.getElementById('jc').value.trim().toUpperCase(); if (await rpc('cg_join_room', { ...cred(), p_code: c })) enter(c); },
+  leave: () => { localStorage.removeItem('cg_code'); location.reload(); },
+  start: () => act(startBet),
+  next: () => act(startBet),
+  bet: n => act(s => { s.bets[me()] = Math.min(n, s.chips[me()]); if (s.active.every(p => s.bets[p])) deal(s); }),
+  hit: () => act(s => { const p = me(); s.hands[p].push(s.deck.shift()); if (total(s.hands[p]) > 21) adv(s); }),
+  stand: () => act(s => adv(s))
+};
+
 async function refresh() {
+  if (!code) return;
   const { data } = await sb.from('cardgame_rooms').select().eq('code', code).maybeSingle();
-  if (data && (!room || data.version !== room.version || data.p2 !== room.p2)) { room = data; render(); }
+  if (!data && !room) { code = null; localStorage.removeItem('cg_code'); return render(); }
+  if (data && (!room || data.version !== room.version || data.players.length !== room.players.length)) { room = data; render(); }
 }
 async function enter(c) {
   code = c; localStorage.cg_code = c; await refresh();
   chan = sb.channel('r' + c).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'cardgame_rooms', filter: 'code=eq.' + c },
     p => { room = p.new; render(); }).subscribe();
-  setInterval(refresh, 3000); // filet de sécurité si le temps réel saute
+}
+setInterval(refresh, 3000);
+
+// ---------- Affichage ----------
+const card = (c, hide) => hide ? '<div class="c h"></div>' : `<div class="c ${c.s % 2 ? 'r' : ''}">${RK[c.r]}${SU[c.s]}</div>`;
+const head = () => `<h1>♠ Casino Duel ♥</h1><div class="box">👤 <b>${user.pseudo}</b> · <span class="chips">${user.chips} 🪙</span> ${notice ? '<div>' + notice + '</div>' : ''}</div>`;
+
+function render() {
+  if (!user) return $.innerHTML = `<h1>♠ Casino Duel ♥</h1><div class="box"><b>Connexion</b><br><input id="lp" placeholder="Pseudo" maxlength="16"><br>
+    <input id="lpin" type="password" inputmode="numeric" placeholder="PIN (4-8 chiffres)" maxlength="8"><br>
+    <button onclick="A.login()">Entrer</button><br><small>Pseudo inconnu = création du compte (100 jetons). +10 jetons offerts chaque jour.</small></div>`;
+  if (!room) return $.innerHTML = head() + `<div class="box"><b>Créer une salle</b><div>Jeu :
+    ${Object.keys(GN).map(g => `<button class="${selGame === g ? '' : 'alt'}" onclick="A.sel('${g}')">${GN[g]}</button>`).join('')}</div>
+    <div>Joueurs : ${[2, 3, 4].map(m => `<button class="${selMax === m ? '' : 'alt'}" onclick="A.sel(0,${m})">${m}</button>`).join('')}</div>
+    <button onclick="A.create()">Créer la salle</button></div>
+    <div class="box">Rejoindre : <input id="jc" class="up" maxlength="4" placeholder="CODE"><button onclick="A.join()">Rejoindre</button></div>
+    <div style="text-align:center"><button class="alt" onclick="A.logout()">Déconnexion</button></div>`;
+
+  const s = room.state, pl = room.players, m = me();
+  if (s.chips && s.chips[m] != null) user.chips = s.chips[m];
+  let h = `<h1>♠ Casino Duel ♥</h1><div class="box">Salle <b>${code}</b> · ${GN[room.game]} · ${pl.length}/${room.max_players} joueurs<br>👤 ${m} · <span class="chips">${user.chips} 🪙</span></div>`;
+
+  if (s.phase === 'lobby') {
+    h += `<div class="box"><div class="code">${code}</div>Joueurs : ${pl.join(', ')}<br>` +
+      (pl[0] === m ? `<button ${pl.length < 2 ? 'disabled' : ''} onclick="A.start()">Lancer la partie</button>` : '<p>En attente du créateur de la salle…</p>') + '</div>';
+  } else {
+    const turnP = s.phase === 'play' ? s.active[s.turn] : null, hide = s.phase === 'play' && room.game === 'bj';
+    const box = p => `<div class="box ${p === turnP ? 'turn' : ''}">${p === m ? 'Toi' : p} · <span class="chips">${s.chips[p]} 🪙</span>${s.bets && s.bets[p] ? ' · mise ' + s.bets[p] : ''}
+      <div class="hand">${((s.hands || {})[p] || []).map((c, i) => card(c, hide && p !== m && i === 0)).join('')}</div>
+      ${room.game === 'bj' && p === m && (s.hands || {})[p] && s.hands[p].length ? 'Total : ' + total(s.hands[p]) : ''}</div>`;
+    h += pl.filter(p => p !== m).map(box).join('') + box(m);
+    const act_ = (s.active || []).includes(m);
+    if (s.phase === 'bet') {
+      if (!act_) h += '<div class="msg">Tu n\'as plus de jetons : tu regardes cette manche.</div>';
+      else if (s.bets[m]) h += `<div class="msg">Mise placée, en attente des autres…</div>`;
+      else h += '<div class="msg">Place ta mise</div>' + [10, 50, 100, s.chips[m]].map((n, i) => `<button ${n > s.chips[m] ? 'disabled' : ''} onclick="A.bet(${n})">${i === 3 ? 'Tapis (' + n + ')' : n}</button>`).join('');
+    } else if (s.phase === 'play') {
+      h += turnP === m ? '<div class="msg">À toi de jouer</div><button onclick="A.hit()">Tirer</button><button class="alt" onclick="A.stand()">Rester</button>' : `<div class="msg">Tour de ${turnP}…</div>`;
+    } else if (s.phase === 'result') {
+      const d = s.res.delta[m] || 0;
+      h += `<div class="msg">${s.res.L.length ? 'Vainqueur(s) : ' + s.res.W.join(', ') : 'Égalité, personne ne perd rien'}<br>${d > 0 ? '🎉 +' + d : d < 0 ? '😬 ' + d : ''}</div><button onclick="A.next()">Manche suivante</button>`;
+    } else if (s.phase === 'over') h += '<div class="msg">Partie terminée : pas assez de joueurs avec des jetons.</div>';
+  }
+  $.innerHTML = h + '<div style="text-align:center"><button class="alt" onclick="A.leave()">Quitter la salle</button></div>';
+  // Règlement des jetons côté serveur (une seule fois par manche)
+  if (s.phase === 'result' && s.settled !== s.round && settling !== s.round) { settling = s.round; rpc('cg_settle', { ...cred(), p_code: code }).then(refresh); }
 }
 
-const card = (c, hide) => hide ? '<div class="c h"></div>' : `<div class="c ${c.s % 2 ? 'r' : ''}">${RK[c.r]}${SU[c.s]}</div>`;
-function render() {
-  if (!room) return $.innerHTML = `<h1>♠ Casino Duel ♥</h1>
-    <div class="box"><button onclick="A.create()">Créer une salle</button></div>
-    <div class="box">Ou rejoindre :<br><input id="jc" maxlength="4" placeholder="CODE"><button onclick="A.join()">Rejoindre</button></div>`;
-  const r = role();
-  if (!r) return $.innerHTML = '<h1>Salle pleine</h1>';
-  if (!room.p2) return $.innerHTML = `<h1>♠ Casino Duel ♥</h1><div class="box">Code de la salle<div class="code">${code}</div><p>Donne ce code à ton adversaire…</p></div>`;
-  const s = room.state, o = r === 'p1' ? 'p2' : 'p1', play = s.phase === 'play', mine = s.turn === r;
-  const hide = play && s.game === 'bj';
-  let h = `<h1>♠ Casino Duel ♥</h1><div class="box">Salle ${code} · Jeu : 
-    <button class="${s.game === 'war' ? '' : 'alt'}" ${s.phase !== 'bet' ? 'disabled' : ''} onclick="A.game('war')">Bataille</button>
-    <button class="${s.game === 'bj' ? '' : 'alt'}" ${s.phase !== 'bet' ? 'disabled' : ''} onclick="A.game('bj')">Blackjack duel</button></div>
-    <div class="box">Adversaire · <span class="chips">${s.chips[o]} jetons</span>
-    <div class="hand">${s.hands[o].map((c, i) => card(c, hide && i === 0)).join('')}</div></div>
-    <div class="box">Toi · <span class="chips">${s.chips[r]} jetons</span>
-    <div class="hand">${s.hands[r].map(c => card(c)).join('')}</div>${s.game === 'bj' && s.hands[r].length ? `<div>Total : ${total(s.hands[r])}</div>` : ''}`;
-  if (s.phase === 'bet') {
-    if (s.chips[r] <= 0 || s.chips[o] <= 0) h += `<div class="msg">Partie terminée !</div><button onclick="A.reset()">Recommencer à 1000</button>`;
-    else if (s.bets[r]) h += `<div class="msg">Mise : ${s.bets[r]} — en attente de l'adversaire…</div>`;
-    else h += `<div class="msg">Place ta mise</div>` + [10, 50, 100, s.chips[r]].map((n, i) => `<button ${n > s.chips[r] ? 'disabled' : ''} onclick="A.bet(${n})">${i === 3 ? 'Tapis (' + n + ')' : n}</button>`).join('');
-  } else if (play) {
-    h += mine ? `<div class="msg">À toi de jouer</div><button onclick="A.hit()">Tirer</button><button class="alt" onclick="A.stand()">Rester</button>` : `<div class="msg">L'adversaire joue…</div>`;
-  } else {
-    const w = s.res.w; h += `<div class="msg">${w ? (w === r ? '🎉 Gagné ! +' : '😬 Perdu −') + s.bet : 'Égalité'} ${s.res.t ? '(' + s.res.t + ')' : ''}</div><button onclick="A.next()">Manche suivante</button>`;
-  }
-  $.innerHTML = h + `</div><div style="text-align:center"><button class="alt" onclick="A.leave()">Quitter</button></div>`;
-}
 render();
-if (localStorage.cg_code) enter(localStorage.cg_code);
+(async () => {
+  const u = JSON.parse(localStorage.cg_user || 'null');
+  if (u && await login(u.p, u.pin, true)) { const c = localStorage.cg_code; if (c) await enter(c); render(); }
+})();
 </script></body></html>
