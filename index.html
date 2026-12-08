@@ -100,6 +100,42 @@
         }
         .jeu:hover .bouton, .jeu:focus-visible .bouton { background: var(--c); color: #0b0820; }
 
+        .lien-retour { display: inline-block; margin-top: 16px; color: #3de8ff; }
+        #retours {
+            width: min(560px, 100% - 32px);
+            margin: 56px auto 0;
+            padding: 28px 24px;
+            background: #15102f;
+            border: 2px solid #8b35ff;
+            border-radius: 20px;
+        }
+        #retours h2 { color: #3de8ff; text-shadow: 0 0 14px #3de8ff; margin-bottom: 8px; }
+        #retours label { display: block; margin-top: 14px; }
+        #retours input, #retours select, #retours textarea {
+            display: block;
+            width: 100%;
+            margin: 6px 0 0;
+            padding: 12px 14px;
+            font: inherit;
+            color: inherit;
+            background: #0b0820;
+            border: 2px solid #8b35ff;
+            border-radius: 12px;
+        }
+        #retours textarea { min-height: 120px; resize: vertical; }
+        #retours button {
+            margin-top: 18px;
+            padding: 10px 34px;
+            font: 600 1rem Outfit, system-ui, sans-serif;
+            color: #0b0820;
+            background: #3de8ff;
+            border: 0;
+            border-radius: 30px;
+            cursor: pointer;
+        }
+        #retours button:disabled { opacity: .5; cursor: wait; }
+        #etat { margin-top: 12px; }
+
         #aucun { text-align: center; color: #bcb4df; margin-top: 20px; }
         footer { text-align: center; color: #8d85b3; padding: 56px 0 90px; }
 
@@ -113,6 +149,7 @@
         <p>Joue gratuitement et sans pubs, et découvre ce que l’IA sait faire en développement.
            Tu peux même essayer de hacker les jeux, dans la limite du raisonnable !</p>
         <input type="search" id="recherche" placeholder="Rechercher un jeu…" aria-label="Rechercher un jeu">
+        <a class="lien-retour" href="#retours">Proposer une idée ou donner ton avis</a>
     </header>
 
     <main>
@@ -174,6 +211,28 @@
 
     <p id="aucun" hidden>Aucun jeu ne correspond à ta recherche.</p>
 
+    <section id="retours">
+        <h2>Ton avis compte</h2>
+        <p>Une idée de jeu, un bug, un retour ? Envoie-le au développeur.</p>
+        <form id="formRetour">
+            <label>Type
+                <select name="type">
+                    <option value="idee">Idée de jeu</option>
+                    <option value="retour">Retour sur le site ou un jeu</option>
+                    <option value="bug">Bug</option>
+                </select>
+            </label>
+            <label>Pseudo (facultatif)
+                <input name="pseudo" maxlength="30">
+            </label>
+            <label>Message
+                <textarea name="message" required minlength="3" maxlength="1000"></textarea>
+            </label>
+            <button>Envoyer</button>
+            <p id="etat" role="status"></p>
+        </form>
+    </section>
+
     <footer>© 2026 NEON GAMES</footer>
 
     <script>
@@ -184,6 +243,32 @@
             const q = simplifier(e.target.value.trim());
             jeux.forEach(j => j.hidden = !simplifier(j.querySelector("h2").textContent).includes(q));
             document.getElementById("aucun").hidden = jeux.some(j => !j.hidden);
+        });
+
+        const form = document.getElementById("formRetour");
+        form.addEventListener("submit", async e => {
+            e.preventDefault();
+            const bouton = form.querySelector("button");
+            const etat = document.getElementById("etat");
+            bouton.disabled = true;
+            etat.textContent = "Envoi…";
+            try {
+                const r = await fetch("https://pzaxgimbvztmhnecbzkp.supabase.co/rest/v1/neon_retours", {
+                    method: "POST",
+                    headers: {
+                        apikey: "sb_publishable_4Ityn4soX0fCHmu4Je9E4A_Mx60OO93",
+                        "Content-Type": "application/json",
+                        Prefer: "return=minimal"
+                    },
+                    body: JSON.stringify(Object.fromEntries(new FormData(form)))
+                });
+                if (!r.ok) throw new Error(r.status);
+                form.reset();
+                etat.textContent = "Message envoyé, merci !";
+            } catch {
+                etat.textContent = "Le message n’est pas parti. Réessaie plus tard.";
+            }
+            bouton.disabled = false;
         });
     </script>
 </body>
