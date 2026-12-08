@@ -1,315 +1,190 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <link rel="icon" type="image/png" href="favicon.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NEON GAMES | Web Arcade</title>
-
+    <link rel="icon" type="image/png" href="images/icon.png">
     <link rel="manifest" href="/manifest.json">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600&family=Tilt+Neon&display=swap" rel="stylesheet">
+
     <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
     <script>
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     OneSignalDeferred.push(async function (OneSignal) {
         await OneSignal.init({
-            "app_id": "652e8341-7c49-4424-b140-2e133138e197",
+            appId: "652e8341-7c49-4424-b140-2e133138e197",
             notifyButton: { enable: true } // petite cloche pour s'abonner
         });
     });
     </script>
 
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: Arial, sans-serif;
-            background: #080816;
-            color: white;
+            font-family: Outfit, system-ui, sans-serif;
+            color: #f3efff;
+            background: radial-gradient(ellipse 90% 420px at 50% 0, #34146b 0, transparent 100%) no-repeat, #0b0820;
             min-height: 100vh;
+            line-height: 1.55;
         }
+        header, main, footer { width: min(1120px, 100% - 32px); margin-inline: auto; }
 
-        /* HEADER */
-        header {
-            text-align: center;
-            padding: 55px 20px 35px;
-            background: linear-gradient(180deg, #15102c, #080816);
-            border-bottom: 1px solid #7b2cff;
-            box-shadow: 0 5px 25px #7b2cff33;
-        }
-
-        header h1 {
-            font-size: 45px;
-            letter-spacing: 5px;
+        header { text-align: center; padding: 64px 0 40px; }
+        h1 {
+            font: 400 clamp(3rem, 11vw, 7rem)/1.05 "Tilt Neon", sans-serif;
             color: #fff;
-            text-shadow:
-                0 0 10px #a855ff,
-                0 0 25px #a855ff,
-                0 0 50px #7b2cff;
+            text-shadow: 0 0 6px #fff, 0 0 18px #ff3fd0, 0 0 42px #ff3fd0, 0 0 80px #8b35ff;
+            animation: allumage 1.4s linear;
         }
-
-        header p {
-            color: #aaa4c9;
-            margin-top: 15px;
-            letter-spacing: 2px;
+        @keyframes allumage {
+            0%, 12%, 22%, 40% { opacity: .15; }
+            8%, 18%, 30%, 100% { opacity: 1; }
         }
+        header p { max-width: 62ch; margin: 20px auto 0; color: #bcb4df; }
 
-        /* RECHERCHE */
-        .search-container {
-            display: flex;
-            justify-content: center;
-            padding: 35px 20px;
-        }
-
-        #searchInput {
-            width: 100%;
-            max-width: 550px;
-            padding: 16px 22px;
-            border: 2px solid #8b35ff;
-            border-radius: 30px;
-            outline: none;
-            background: #111125;
-            color: white;
-            font-size: 16px;
-            box-shadow: 0 0 15px #8b35ff55;
-            transition: 0.3s;
-        }
-
-        #searchInput:focus {
-            border-color: #00eaff;
-            box-shadow: 0 0 20px #00eaff88;
-        }
-
-        /* GALERIE */
-        .games-section {
-            padding: 20px 6% 60px;
-        }
-
-        .games-section h2 {
-            font-size: 25px;
-            margin-bottom: 30px;
-            color: #00eaff;
-            text-shadow: 0 0 12px #00eaff;
-        }
-
-        .games-grid {
-            display: grid;
-            grid-template-columns: repeat(
-                auto-fill,
-                minmax(230px, 1fr)
-            );
-            gap: 30px;
-        }
-
-        /* CARTE DE JEU */
-        .game-card {
-            background: #111125;
-            border: 1px solid #7835ff;
-            border-radius: 15px;
-            overflow: hidden;
-            transition: 0.3s;
-            box-shadow: 0 0 12px #7835ff33;
-        }
-
-        .game-card:hover {
-            transform: translateY(-8px);
-            border-color: #00eaff;
-            box-shadow:
-                0 0 15px #00eaff,
-                0 0 35px #00eaff44;
-        }
-
-        .game-card img {
-            width: 100%;
-            height: 165px;
-            object-fit: cover;
+        input {
             display: block;
+            width: min(480px, 100%);
+            margin: 32px auto 0;
+            padding: 14px 22px;
+            font: inherit;
+            color: inherit;
+            background: #15102f;
+            border: 2px solid #8b35ff;
+            border-radius: 40px;
+            box-shadow: 0 0 18px #8b35ff66;
         }
+        input:focus-visible { outline: none; border-color: #3de8ff; box-shadow: 0 0 22px #3de8ff99; }
 
-        .game-info {
-            padding: 18px;
-            text-align: center;
-        }
-
-        .game-info h3 {
-            font-size: 19px;
-            margin-bottom: 15px;
-            color: white;
-        }
-
-        .play-button {
-            display: inline-block;
+        main { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 28px; }
+        .jeu {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            color: inherit;
             text-decoration: none;
-            color: #00eaff;
-            border: 1px solid #00eaff;
-            padding: 10px 25px;
-            border-radius: 25px;
-            transition: 0.3s;
-            text-shadow: 0 0 8px #00eaff;
+            background: #15102f;
+            border: 2px solid color-mix(in srgb, var(--c) 45%, transparent);
+            border-radius: 20px;
+            transition: transform .2s, box-shadow .2s, border-color .2s;
         }
-
-        .play-button:hover {
-            background: #00eaff;
-            color: #080816;
-            box-shadow: 0 0 20px #00eaff;
+        .jeu[hidden] { display: none; }
+        .jeu:hover, .jeu:focus-visible {
+            outline: none;
+            transform: translateY(-5px);
+            border-color: var(--c);
+            box-shadow: 0 0 28px color-mix(in srgb, var(--c) 55%, transparent);
         }
-
-        /* MESSAGE AUCUN RESULTAT */
-        #noResults {
-            display: none;
-            text-align: center;
-            color: #aaa4c9;
-            margin-top: 40px;
+        /* l'image entière reste visible, sur un fond flou de la même image */
+        .ecran { position: relative; height: 230px; overflow: hidden; }
+        .ecran::before {
+            content: "";
+            position: absolute;
+            inset: -30px;
+            background: var(--img) center / cover;
+            filter: blur(18px) brightness(.45);
         }
-
-        /* FOOTER */
-        footer {
-            text-align: center;
-            padding: 25px;
-            color: #77718f;
-            border-top: 1px solid #7835ff55;
+        .ecran img { position: relative; width: 100%; height: 100%; object-fit: contain; padding: 12px; }
+        .infos { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 20px 22px 22px; }
+        h2 { font: 400 1.7rem/1.2 "Tilt Neon", sans-serif; color: var(--c); text-shadow: 0 0 14px var(--c); }
+        .infos p { color: #bcb4df; }
+        .bouton {
+            margin-top: auto;
+            padding: 8px 30px;
+            font-weight: 600;
+            color: var(--c);
+            border: 2px solid var(--c);
+            border-radius: 30px;
         }
+        .jeu:hover .bouton, .jeu:focus-visible .bouton { background: var(--c); color: #0b0820; }
 
-        @media (max-width: 600px) {
-            header h1 {
-                font-size: 30px;
-            }
+        #aucun { text-align: center; color: #bcb4df; margin-top: 20px; }
+        footer { text-align: center; color: #8d85b3; padding: 56px 0 90px; }
 
-            .games-section {
-                padding: 20px 5% 40px;
-            }
-        }
+        @media (prefers-reduced-motion: reduce) { h1 { animation: none; } .jeu { transition: none; } }
     </style>
 </head>
-
 <body>
 
     <header>
         <h1>NEON GAMES</h1>
-        <p>YOUR NEXT FAVORITE GAME STARTS HERE</p>
-        <p>Dans cette baque de jeu vous pouvez vous amuser à faire les jeu et découvrir tout ce que peu faire l'IA en terme de développement. Vous pouvez aussi essayer de hacker les jeux
-            disponible dans la limite du raisonable. Cette banque de jeu est faite avec des comptes gratuit sur plusieurs sites et vous permet de jouer aux jeux que vous souaitez gratuitement
-            et sans pubs. <br> Merci de votre compréhension ! :)
-        </p>
+        <p>Joue gratuitement et sans pubs, et découvre ce que l’IA sait faire en développement.
+           Tu peux même essayer de hacker les jeux, dans la limite du raisonnable !</p>
+        <input type="search" id="recherche" placeholder="Rechercher un jeu…" aria-label="Rechercher un jeu">
     </header>
 
-    <div class="search-container">
-        <input
-            type="text"
-            id="searchInput"
-            placeholder="Rechercher un jeu..."
-        >
-    </div>
-
-    <section class="games-section">
-        <h2>✦ TOUS LES JEUX</h2>
-
-        <div class="games-grid" id="gamesGrid">
-
-            <!-- JEU 1 -->
-            <div class="game-card" data-name="Genesis">
-                <img src="images/Genesis_picture_present.png" alt="Genesis">
-                <div class="game-info">
-                    <h3>Genesis</h3>
-                    <a href="GENESIS/index.html" class="play-button">
-                        JOUER
-                    </a>
-                </div>
+    <main>
+        <!-- Pour ajouter un jeu : copie un bloc <a class="jeu">…</a> et change le lien, la couleur (--c), l'image et les textes -->
+        <a class="jeu" href="GENESIS/index.html" style="--c:#39ff88">
+            <div class="ecran" style="--img:url('images/Genesis_picture_present.png')"><img src="images/Genesis_picture_present.png" alt="Aperçu de Genesis" loading="lazy"></div>
+            <div class="infos">
+                <h2>Genesis</h2>
+                <p>Élève des créatures, croise leurs gènes et envoie-les combattre.</p>
+                <span class="bouton">Jouer</span>
             </div>
+        </a>
 
-            <!-- JEU 2 -->
-            <div class="game-card" data-name="Particle world">
-                <img src="images/Particle_world_present.png" alt="Particle world">
-                <div class="game-info">
-                    <h3>Particle world</h3>
-                    <a href="particle-world/index.html" class="play-button">
-                        JOUER
-                    </a>
-                </div>
+        <a class="jeu" href="particle-world/index.html" style="--c:#ffb13d">
+            <div class="ecran" style="--img:url('images/Particle_world_present.png')"><img src="images/Particle_world_present.png" alt="Aperçu de Particle world" loading="lazy"></div>
+            <div class="infos">
+                <h2>Particle world</h2>
+                <p>Un bac à sable où le sable, l’eau et le feu réagissent entre eux.</p>
+                <span class="bouton">Jouer</span>
             </div>
+        </a>
 
-            <!-- JEU 3 -->
-            <div class="game-card" data-name="Buble merge">
-                <img src="images/Buble_merge_present.png" alt="Buble merge">
-                <div class="game-info">
-                    <h3>Buble merge</h3>
-                    <a href="Buble merge/gelee-2048.html" class="play-button">
-                        JOUER
-                    </a>
-                </div>
+        <a class="jeu" href="Buble merge/gelee-2048.html" style="--c:#d17bff">
+            <div class="ecran" style="--img:url('images/Buble_merge_present.png')"><img src="images/Buble_merge_present.png" alt="Aperçu de Bubble merge" loading="lazy"></div>
+            <div class="infos">
+                <h2>Bubble merge</h2>
+                <p>Lâche les gelées et fusionne les jumelles jusqu’à 2048.</p>
+                <span class="bouton">Jouer</span>
             </div>
+        </a>
 
-            <!-- JEU 4 -->
-            <div class="game-card" data-name="Depasse le Soleil">
-                <img src="images/depasse_le_soleil_press.png" alt="Depasse le Soleil">
-                <div class="game-info">
-                    <h3>Depasse le Soleil</h3>
-                    <a href="Depasse le Soleil/Brasier-v2-Depasser-le-Soleil.html" class="play-button">
-                        JOUER
-                    </a>
-                </div>
+        <a class="jeu" href="Depasse le Soleil/Brasier-v2-Depasser-le-Soleil.html" style="--c:#ff6a3d">
+            <div class="ecran" style="--img:url('images/depasse_le_soleil_press.png')"><img src="images/depasse_le_soleil_press.png" alt="Aperçu de Dépasse le Soleil" loading="lazy"></div>
+            <div class="infos">
+                <h2>Dépasse le Soleil</h2>
+                <p>Nourris ton feu jusqu’à ce qu’il devienne plus grand que le Soleil.</p>
+                <span class="bouton">Jouer</span>
             </div>
+        </a>
 
-            <!-- JEU 5 -->
-            <div class="game-card" data-name="Nuances">
-                <img src="images/Nuance_present.png" alt="Nuances">
-                <div class="game-info">
-                    <h3>Nuances</h3>
-                    <a href="Nuance/couleurs.html" class="play-button">
-                        JOUER
-                    </a>
-                </div>
+        <a class="jeu" href="Nuance/couleurs.html" style="--c:#3de8ff">
+            <div class="ecran" style="--img:url('images/Nuance_present.png')"><img src="images/Nuance_present.png" alt="Aperçu de Nuances" loading="lazy"></div>
+            <div class="infos">
+                <h2>Nuances</h2>
+                <p>Mémorise une couleur, puis retrouve-la.</p>
+                <span class="bouton">Jouer</span>
             </div>
+        </a>
 
-            <!-- JEU 6 -->
-            <div class="game-card" data-name="Jeu de cartes">
-                <img src="images/Jeu_de_carte_present.png" alt="Jeu de cartes">
-                <div class="game-info">
-                    <h3>Jeu de cartes</h3>
-                    <a href="Jeu de cartes/casino-duel.html" class="play-button">
-                        JOUER
-                    </a>
-                </div>
+        <a class="jeu" href="Jeu de cartes/casino-duel.html" style="--c:#ff4f8b">
+            <div class="ecran" style="--img:url('images/Jeu_de_carte_present.png')"><img src="images/Jeu_de_carte_present.png" alt="Aperçu de Jeu de cartes" loading="lazy"></div>
+            <div class="infos">
+                <h2>Jeu de cartes</h2>
+                <p>Poker, roulette et duels de casino entre amis.</p>
+                <span class="bouton">Jouer</span>
             </div>
+        </a>
+    </main>
 
-        </div>
+    <p id="aucun" hidden>Aucun jeu ne correspond à ta recherche.</p>
 
-        <p id="noResults">Aucun jeu trouvé...</p>
-    </section>
-
-    <footer>
-        © 2026 NEON GAMES - ALL RIGHTS RESERVED
-    </footer>
+    <footer>© 2026 NEON GAMES</footer>
 
     <script>
-        // RECHERCHE DE JEUX
-        const searchInput = document.getElementById("searchInput");
-        const games = document.querySelectorAll(".game-card");
-        const noResults = document.getElementById("noResults");
+        const simplifier = t => t.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+        const jeux = [...document.querySelectorAll(".jeu")];
 
-        searchInput.addEventListener("input", function () {
-            const searchValue = this.value.toLowerCase();
-            let visibleGames = 0;
-
-            games.forEach(game => {
-                const gameName = game.dataset.name.toLowerCase();
-
-                if (gameName.includes(searchValue)) {
-                    game.style.display = "block";
-                    visibleGames++;
-                } else {
-                    game.style.display = "none";
-                }
-            });
-
-            noResults.style.display =
-                visibleGames === 0 ? "block" : "none";
+        document.getElementById("recherche").addEventListener("input", e => {
+            const q = simplifier(e.target.value.trim());
+            jeux.forEach(j => j.hidden = !simplifier(j.querySelector("h2").textContent).includes(q));
+            document.getElementById("aucun").hidden = jeux.some(j => !j.hidden);
         });
     </script>
-
 </body>
 </html>
