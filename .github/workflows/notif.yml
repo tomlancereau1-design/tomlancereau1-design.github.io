@@ -15,7 +15,7 @@ jobs:
             -d '{
               "app_id": "652e8341-7c49-4424-b140-2e133138e197",
               "target_channel": "push",
-              "included_segments": ["Total Subscriptions"],
+              "included_segments": ["Total Users"],
               "headings": {"en": "NEON GAMES"},
               "contents": {"en": "Un nouveau jeu est disponible !"},
               "url": "https://tomlancereau1-design.github.io"
