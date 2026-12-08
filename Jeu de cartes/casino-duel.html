@@ -21,13 +21,14 @@ input{padding:10px;border-radius:8px;border:0;font-size:1rem;width:150px;text-al
 small{opacity:.75}
 .c.sel{outline:3px solid #e8c55b;transform:translateY(-8px)}
 .wheel{display:block;width:min(100%,320px);margin:4px auto 10px}
+.rn{padding:6px 0;margin:1px;font-size:.8rem;color:#fff;border:2px solid transparent;border-radius:6px;min-width:0}.rn.on{border-color:#e8c55b;box-shadow:0 0 8px #e8c55b;transform:scale(1.08)}.rz{width:100%;margin:4px 0}.sm{padding:6px 10px;font-size:.85rem}.rg{display:grid;grid-template-columns:repeat(12,1fr);gap:2px}
 </style></head>
 <body><main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 // ====== À MODIFIER ======
-const SUPABASE_URL = "https://pzaxgimbvztmhnecbzkp.supabase.co";
-const SUPABASE_KEY = "sb_publishable_4Ityn4soX0fCHmu4Je9E4A_Mx60OO93";
+const SUPABASE_URL = "https://VOTRE-PROJET.supabase.co";
+const SUPABASE_KEY = "VOTRE_CLE_ANON_PUBLIQUE";
 // ========================
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = document.getElementById('app');
@@ -47,10 +48,14 @@ async function login(p, pin, quiet) {
   user = { pseudo: d.pseudo, pin, chips: d.chips };
   localStorage.cg_user = JSON.stringify({ p: d.pseudo, pin });
   notice = d.created ? 'Compte créé : 100 jetons offerts !' : d.bonus ? `🎁 Bonus quotidien : +${d.bonus} jetons` : '';
+  sync();
   return true;
 }
 
-let rt = 'red';
+let rsel = new Set(), ramt = 10, lb = null, lbT = 0, showLB = false, off = 0, cdt = null, spinGuard = -1;
+const srvNow = () => Date.now() + off;
+async function sync() { const t0 = Date.now(), v = await rpc('cg_now', {}, 1), t1 = Date.now(); if (typeof v === 'number') off = v - (t0 + t1) / 2; }
+setInterval(() => { if (user) sync(); }, 60000);
 const cmp = (a, b) => { for (let i = 0; i < Math.max(a.length, b.length); i++) { const d = (a[i] || 0) - (b[i] || 0); if (d) return d; } return 0; };
 const HN = ['Carte haute', 'Paire', 'Double paire', 'Brelan', 'Quinte', 'Couleur', 'Full', 'Carré', 'Quinte flush'];
 function score5(cs) {
@@ -82,40 +87,60 @@ function bestOm(h, b) {
 }
 const pokerScore = (g, h, b) => g === 'pk' ? best7(h.concat(b)) : g === 'om' ? bestOm(h, b) : g === 'p3' ? score3(h) : score5(h);
 const PO = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
-let lastSpin = -1, animUntil = 0, tmr = null;
+let animUntil = 0, tmr = null;
+const REDS = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36], R36 = [...Array(36)].map((_, i) => i + 1);
+const SETS = { red: REDS, black: R36.filter(x => !REDS.includes(x)), even: R36.filter(x => x % 2 === 0), odd: R36.filter(x => x % 2), low: R36.slice(0, 18), high: R36.slice(18),
+  d1: R36.slice(0, 12), d2: R36.slice(12, 24), d3: R36.slice(24), c1: R36.filter(x => x % 3 === 1), c2: R36.filter(x => x % 3 === 2), c3: R36.filter(x => x % 3 === 0) };
+const PL = { red: 'Rouge', black: 'Noir', even: 'Pair', odd: 'Impair', low: '1-18', high: '19-36', d1: '1-12', d2: '13-24', d3: '25-36', c1: 'Col. 1', c2: 'Col. 2', c3: 'Col. 3', none: 'Effacer' };
+const colOf = x => x === 0 ? '#0a7a3b' : REDS.includes(x) ? '#c0272d' : '#151515';
 const pt = (r, a) => { const q = a * Math.PI / 180; return (150 + r * Math.sin(q)).toFixed(1) + ' ' + (150 - r * Math.cos(q)).toFixed(1); };
-function wheelHtml(s, anim) {
-  const n = s.phase === 'result' && s.res && s.res.n !== undefined ? s.res.n : null, k = n === null ? 0 : PO.indexOf(n), st = 360 / 37;
-  let w = '';
+function wheelHtml(res, mode) {
+  const n = res ? res.n : null, k = n === null ? 0 : PO.indexOf(n), st = 360 / 37; let w = '';
   PO.forEach((x, i) => {
-    const a1 = (i - .5) * st, a2 = (i + .5) * st, col = x === 0 ? '#0a7a3b' : REDS.includes(x) ? '#c0272d' : '#151515';
-    w += `<path d="M${pt(132, a1)}A132 132 0 0 1 ${pt(132, a2)}L${pt(100, a2)}A100 100 0 0 0 ${pt(100, a1)}Z" fill="${col}" stroke="#e8c55b" stroke-width=".6"/>`;
+    const a1 = (i - .5) * st, a2 = (i + .5) * st;
+    w += `<path d="M${pt(132, a1)}A132 132 0 0 1 ${pt(132, a2)}L${pt(100, a2)}A100 100 0 0 0 ${pt(100, a1)}Z" fill="${colOf(x)}" stroke="#e8c55b" stroke-width=".6"/>`;
     const [tx, ty] = pt(116, i * st).split(' ');
     w += `<text x="${tx}" y="${ty}" transform="rotate(${(i * st).toFixed(2)} ${tx} ${ty})" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="700" fill="#fff">${x}</text>`;
   });
-  const rot = anim || n === null ? 0 : -k * st, ball = n === null ? 'opacity:0' : anim ? '' : 'transform:translateY(21px)';
+  const rot = mode === 'final' ? -k * st : 0, ball = mode === 'idle' ? 'opacity:0' : mode === 'spin' ? '' : 'transform:translateY(21px)';
   return `<svg class="wheel" viewBox="0 0 300 300"><circle cx="150" cy="150" r="147" fill="#5a3a1e" stroke="#e8c55b" stroke-width="2"/><circle cx="150" cy="150" r="140" fill="#222"/>
   <g id="wh" style="transform-origin:150px 150px;transform:rotate(${rot}deg)">${w}<circle cx="150" cy="150" r="98" fill="#7a4e24"/><circle cx="150" cy="150" r="60" fill="#5a3a1e" stroke="#e8c55b"/><circle cx="150" cy="150" r="14" fill="#e8c55b"/><path d="M150 90V210M90 150H210" stroke="#e8c55b" stroke-width="4"/></g>
   <g id="bg" style="transform-origin:150px 150px"><circle id="bl" cx="150" cy="13" r="5.5" fill="#fff" stroke="#999" style="${ball}"/></g></svg>`;
 }
-function spinStart(n) {
-  const k = PO.indexOf(n), st = 360 / 37, wh = document.getElementById('wh'), bg = document.getElementById('bg'), bl = document.getElementById('bl');
-  if (!wh) return;
-  wh.style.transition = 'transform 4.8s cubic-bezier(.15,.55,.15,1)'; wh.style.transform = `rotate(${1800 - k * st}deg)`;
-  bg.style.transition = 'transform 4.2s cubic-bezier(.3,.15,.25,1)'; bg.style.transform = 'rotate(-2520deg)';
-  bl.style.transition = 'transform .9s ease-in 3.8s'; bl.style.transform = 'translateY(21px)';
+// Lance l'animation en se calant sur l'horloge serveur (startAt) : tous les joueurs voient la même chose au même moment
+function playSpin(res) {
+  const el = srvNow() - res.startAt, lead = Math.max(0, -el), cur = Math.max(0, el), k = PO.indexOf(res.n), st = 360 / 37;
+  const go = (id, to, dur, ease, base) => { const e = document.getElementById(id); if (!e) return; const a = e.animate([{ transform: 'none' }, { transform: to }], { duration: dur, easing: ease, delay: base + lead, fill: 'forwards' }); a.currentTime = cur; };
+  go('wh', `rotate(${1800 - k * st}deg)`, 4800, 'cubic-bezier(.15,.55,.15,1)', 0);
+  go('bg', 'rotate(-2520deg)', 4200, 'cubic-bezier(.3,.15,.25,1)', 0);
+  go('bl', 'translateY(21px)', 900, 'ease-in', 3800);
 }
-const RT = { red: 'Rouge ×2', black: 'Noir ×2', even: 'Pair ×2', odd: 'Impair ×2', low: '1-18 ×2', high: '19-36 ×2', num: 'Numéro ×36' };
-const REDS = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
-const rouletteUI = (s, m) => (s.rbets && s.rbets[m]) ? '<div class="msg">Pari placé, en attente des autres…</div>' :
-  '<div class="msg">Choisis ton pari</div>' + Object.keys(RT).map(k => `<button class="${rt === k ? '' : 'alt'}" onclick="A.rt('${k}')">${RT[k]}</button>`).join('') +
-  (rt === 'num' ? '<br><input id="rn" type="number" min="0" max="36" placeholder="0-36">' : '') + '<div>Mise :</div>' +
-  [10, 50, 100, s.chips[m]].map((n, i) => `<button ${n > s.chips[m] || n < 1 ? 'disabled' : ''} onclick="A.rbet(${n})">${i === 3 ? 'Tapis (' + n + ')' : n}</button>`).join('');
-const rlResult = (r, pl) => `<div class="msg">🎰 Numéro ${r.n} (${r.n === 0 ? 'vert' : REDS.includes(r.n) ? 'rouge' : 'noir'})</div>` +
-  pl.filter(p => r.delta[p] !== undefined).map(p => `<div>${p} : ${r.delta[p] > 0 ? '+' : ''}${r.delta[p]} 🪙</div>`).join('') + '<button onclick="A.next()">Manche suivante</button>';
+const rInfo = () => { const n = rsel.size; return n ? `${n} numéro(s) · si ça sort : +${Math.floor(ramt * (36 - n) / n)} 🪙` : 'Touche des numéros ou un raccourci'; };
+function rouletteUI(s, m) {
+  if (s.rbets && s.rbets[m]) return '<div class="msg">Pari placé, en attente des autres…</div>';
+  const mx = s.chips[m]; if (ramt > mx) ramt = mx; if (ramt < 1) ramt = 1;
+  const cell = x => `<button class="rn ${rsel.has(x) ? 'on' : ''}" style="background:${colOf(x)}" onclick="A.rn(${x})">${x}</button>`;
+  return `<div class="msg">Compose ton pari</div><div>${Object.keys(PL).map(k => `<button class="alt sm" onclick="A.rp('${k}')">${PL[k]}</button>`).join('')}</div>
+  <button class="rn rz ${rsel.has(0) ? 'on' : ''}" style="background:#0a7a3b" onclick="A.rn(0)">0</button>
+  <div class="rg">${[0, 2, 1].map(r => R36.filter(x => x % 3 === r).map(cell).join('')).join('')}</div>
+  <div style="margin-top:8px">Mise : <b id="ramtv">${ramt}</b> 🪙<br><input type="range" min="1" max="${mx}" value="${ramt}" style="width:80%" oninput="A.ramt(this.value)"></div>
+  <div id="rinfo"><small>${rInfo()}</small></div><button ${rsel.size ? '' : 'disabled'} onclick="A.rbet()">Valider mon pari</button>`;
+}
+const rlResult = (r, pl) => { const n = r.n; return `<div class="msg">🎰 Numéro ${n} (${n === 0 ? 'vert' : REDS.includes(n) ? 'rouge' : 'noir'}${n ? (n % 2 ? ', impair' : ', pair') : ''})</div>` +
+  pl.filter(p => r.delta[p] !== undefined).map(p => `<div>${p} : ${r.delta[p] > 0 ? '+' : ''}${r.delta[p]} 🪙</div>`).join('') + '<button onclick="A.next()">Manche suivante</button>'; };
+function histHtml(s, revealed) {
+  const h = (s.hist || []).slice(); if (!revealed) h.pop();
+  if (!h.length) return '<div class="box"><small>Historique : aucun tirage pour l\'instant</small></div>';
+  const c = f => h.filter(f).length;
+  return `<div class="box"><small>${h.length} dernier(s) tirage(s)</small><div class="hand" style="min-height:0">${h.slice().reverse().map(x => `<div class="c" style="width:34px;height:34px;border-radius:50%;background:${colOf(x)};color:#fff;font-size:.9rem">${x}</div>`).join('')}</div>
+  <small>🔴 ${c(x => REDS.includes(x))} · ⚫ ${c(x => x && !REDS.includes(x))} · 🟢 ${c(x => x === 0)} | Pair ${c(x => x && x % 2 === 0)} · Impair ${c(x => x % 2 === 1)} | 1-18 : ${c(x => x >= 1 && x <= 18)} · 19-36 : ${c(x => x >= 19)}</small></div>`;
+}
+const lbHtml = () => `<div class="box"><b>🏆 Classement</b>${lb ? '<table style="width:100%;margin-top:6px">' + lb.slice(0, 15).map((r, i) =>
+  `<tr style="${user && r.pseudo === user.pseudo ? 'color:#e8c55b;font-weight:700' : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td style="text-align:left">${r.pseudo}</td><td style="text-align:right">${r.chips} 🪙</td></tr>`).join('') + '</table>' : '<div>Chargement…</div>'}</div>`;
+async function loadLB(force) { if (!force && Date.now() - lbT < 15000) return; lbT = Date.now(); const d = await rpc('cg_leaderboard', {}, 1); if (Array.isArray(d)) { lb = d; render(); } }
 
 // ---------- Logique de jeu (sur une copie de l'état) ----------
-function startBet(s) { const a = room.players.filter(p => (s.chips[p] || 0) > 0); s.active = a; s.bets = {}; s.rbets = {}; s.folded = {}; s.board = []; s.hands = {}; s.res = null; s.phase = a.length < 2 ? 'over' : 'bet'; }
+function startBet(s) { if (s.chipsNew) { s.chips = s.chipsNew; delete s.chipsNew; } const a = room.players.filter(p => (s.chips[p] || 0) > 0); s.active = a; s.bets = {}; s.rbets = {}; s.folded = {}; s.board = []; s.hands = {}; s.res = null; s.phase = a.length < 2 ? 'over' : 'bet'; }
 function deal(s) {
   const g = room.game; s.bet = Math.min(...Object.values(s.bets)); s.deck = newDeck(); s.round++; s.turn = 0; s.folded = {};
   const n = { war: 1, bj: 2, pk: 2, om: 4, st: 5, p3: 3, dr: 5 }[g]; s.active.forEach(p => s.hands[p] = s.deck.splice(0, n));
@@ -159,15 +184,18 @@ const A = {
     if (i >= s.active.length) { s.stage++; if (s.stage >= STG[room.game]) return resolve(s); i = 0; while (s.folded[s.active[i]]) i++; }
     s.turn = i;
   }),
-  rt: k => { rt = k; render(); },
+  rp: k => { rsel = new Set(k === 'none' ? [] : SETS[k]); render(); },
+  rn: x => { rsel.has(x) ? rsel.delete(x) : rsel.add(x); render(); },
+  ramt: v => { ramt = +v; document.getElementById('ramtv').textContent = v; document.getElementById('rinfo').innerHTML = '<small>' + rInfo() + '</small>'; },
+  lb: () => { showLB = !showLB; if (showLB) loadLB(true); render(); },
   tog: i => { dsel.has(i) ? dsel.delete(i) : dsel.add(i); render(); },
   draw: async () => { const ix = [...dsel]; dsel = new Set(); await act(s => { ix.forEach(i => s.hands[me()][i] = s.deck.shift()); adv(s); }); },
-  rbet: async n => {
-    const v = rt === 'num' ? parseInt(document.getElementById('rn').value) : null;
-    if (rt === 'num' && !(v >= 0 && v <= 36)) return alert('Numéro entre 0 et 36');
-    await act(s => { s.rbets = s.rbets || {}; s.rbets[me()] = { t: rt, v, a: Math.min(n, s.chips[me()]) }; }, 1);
+  rbet: async () => {
+    if (!rsel.size) return alert('Choisis au moins un numéro');
+    const sel = [...rsel], a = ramt; rsel = new Set();
+    await act(s => { s.rbets = s.rbets || {}; s.rbets[me()] = { s: sel, a: Math.min(a, s.chips[me()]) }; }, 1);
     const s = room.state;
-    if (s.phase === 'bet' && s.active.every(p => s.rbets && s.rbets[p])) { await rpc('cg_roulette', { ...cred(), p_code: code }); refresh(); }
+    if (s.phase === 'bet' && s.active.every(p => s.rbets && s.rbets[p])) { spinGuard = s.round; await rpc('cg_roulette', { ...cred(), p_code: code }); refresh(); }
   }
 };
 
@@ -193,16 +221,19 @@ function render() {
   if (!user) return $.innerHTML = `<h1>♠ Casino Duel ♥</h1><div class="box"><b>Connexion</b><br><input id="lp" placeholder="Pseudo" maxlength="16"><br>
     <input id="lpin" type="password" inputmode="numeric" placeholder="PIN (4-8 chiffres)" maxlength="8"><br>
     <button onclick="A.login()">Entrer</button><br><small>Pseudo inconnu = création du compte (100 jetons). +10 jetons offerts chaque jour.</small></div>`;
+  if (!room) loadLB();
   if (!room) return $.innerHTML = head() + `<div class="box"><b>Créer une salle</b><div>Jeu :
     ${Object.keys(GN).map(g => `<button class="${selGame === g ? '' : 'alt'}" onclick="A.sel('${g}')">${GN[g]}</button>`).join('')}</div>
     <div>Joueurs : ${[2, 3, 4].map(m => `<button class="${selMax === m ? '' : 'alt'}" onclick="A.sel(0,${m})">${m}</button>`).join('')}</div>
     <button onclick="A.create()">Créer la salle</button></div>
     <div class="box">Rejoindre : <input id="jc" class="up" maxlength="4" placeholder="CODE"><button onclick="A.join()">Rejoindre</button></div>
-    <div style="text-align:center"><button class="alt" onclick="A.logout()">Déconnexion</button></div>`;
+    ${lbHtml()}<div style="text-align:center"><button class="alt" onclick="A.logout()">Déconnexion</button></div>`;
 
   const s = room.state, pl = room.players, m = me();
-  if (s.chips && s.chips[m] != null) user.chips = s.chips[m];
-  const rlAnim = room.game === 'rl' && s.phase === 'result' && s.res && s.res.n !== undefined && lastSpin !== s.round;
+  const res = s.res && s.res.n !== undefined ? s.res : null, revealed = !res || srvNow() >= res.revealAt;
+  const cs = s.chipsNew && !revealed ? s.chips : (s.chipsNew || s.chips);
+  const rlMode = room.game === 'rl' && s.phase === 'result' && res ? (revealed ? 'final' : 'spin') : 'idle';
+  if (cs && cs[m] != null) user.chips = cs[m];
   let h = `<h1>♠ Casino Duel ♥</h1><div class="box">Salle <b>${code}</b> · ${GN[room.game]} · ${pl.length}/${room.max_players} joueurs<br>👤 ${m} · <span class="chips">${user.chips} 🪙</span></div>`;
 
   if (s.phase === 'lobby') {
@@ -210,7 +241,7 @@ function render() {
       (pl[0] === m ? `<button ${pl.length < 2 ? 'disabled' : ''} onclick="A.start()">Lancer la partie</button>` : '<p>En attente du créateur de la salle…</p>') + '</div>';
   } else {
     const g = room.game, turnP = s.phase === 'play' ? s.active[s.turn] : null, hide = s.phase === 'play' && (g === 'bj' || g === 'pk');
-    const box = p => `<div class="box ${p === turnP ? 'turn' : ''}">${p === m ? 'Toi' : p} · <span class="chips">${s.chips[p]} 🪙</span>${s.bets && s.bets[p] ? ' · mise ' + s.bets[p] : ''}${s.rbets && s.rbets[p] ? ' · pari placé' : ''}${s.folded && s.folded[p] ? ' · couché' : ''}${s.res && s.res.names && s.res.names[p] ? ' · ' + s.res.names[p] : ''}
+    const box = p => `<div class="box ${p === turnP ? 'turn' : ''}">${p === m ? 'Toi' : p} · <span class="chips">${cs[p]} 🪙</span>${s.bets && s.bets[p] ? ' · mise ' + s.bets[p] : ''}${s.rbets && s.rbets[p] ? ' · pari placé' : ''}${s.folded && s.folded[p] ? ' · couché' : ''}${s.res && s.res.names && s.res.names[p] ? ' · ' + s.res.names[p] : ''}
       <div class="hand">${handHtml(p)}</div>
       ${g === 'bj' && p === m && (s.hands || {})[p] && s.hands[p].length ? 'Total : ' + total(s.hands[p]) : ''}</div>`;
     const handHtml = p => {
@@ -221,7 +252,7 @@ function render() {
       }).join('');
     };
     const bd = (g === 'pk' || g === 'om') && s.board && s.board.length && (s.phase === 'play' || s.phase === 'result') ? `<div class="box">Table<div class="hand">${s.board.slice(0, s.phase === 'result' ? 5 : [0, 3, 4, 5][s.stage]).map(c => card(c)).join('')}</div></div>` : '';
-    h += (g === 'rl' ? wheelHtml(s, rlAnim) : '') + pl.filter(p => p !== m).map(box).join('') + bd + box(m);
+    h += (g === 'rl' ? wheelHtml(res, rlMode) + histHtml(s, revealed) : '') + pl.filter(p => p !== m).map(box).join('') + bd + box(m);
     const act_ = (s.active || []).includes(m);
     if (s.phase === 'bet') {
       if (!act_) h += '<div class="msg">Tu n\'as plus de jetons : tu regardes cette manche.</div>';
@@ -231,12 +262,17 @@ function render() {
     } else if (s.phase === 'play') {
       h += turnP === m ? '<div class="msg">À toi de jouer</div>' + (g === 'dr' ? `<div>Clique sur les cartes à remplacer</div><button onclick="A.draw()">Changer ${dsel.size} carte(s)</button>` : g !== 'bj' ? `<button onclick="A.pk(0)">Rester (${STL[g][s.stage]})</button><button class="alt" onclick="A.pk(1)">Se coucher</button>` : '<button onclick="A.hit()">Tirer</button><button class="alt" onclick="A.stand()">Rester</button>') : `<div class="msg">Tour de ${turnP}…</div>`;
     } else if (s.phase === 'result') {
-      const d = s.res.delta[m] || 0; if (g === 'rl') h += rlAnim ? '<div class="msg">🎰 La bille tourne…</div>' : rlResult(s.res, pl);
+      const d = s.res.delta[m] || 0; if (g === 'rl') h += rlMode === 'spin' ? '<div class="msg" id="cd">Rien ne va plus…</div>' : rlResult(s.res, pl);
       else h += `<div class="msg">${s.res.L.length ? 'Vainqueur(s) : ' + s.res.W.join(', ') : 'Égalité, personne ne perd rien'}<br>${d > 0 ? '🎉 +' + d : d < 0 ? '😬 ' + d : ''}</div><button onclick="A.next()">Manche suivante</button>`;
     } else if (s.phase === 'over') h += '<div class="msg">Partie terminée : pas assez de joueurs avec des jetons.</div>';
   }
-  $.innerHTML = h + '<div style="text-align:center"><button class="alt" onclick="A.leave()">Quitter la salle</button></div>';
-  if (rlAnim) { lastSpin = s.round; animUntil = Date.now() + 5200; clearTimeout(tmr); tmr = setTimeout(render, 5300); requestAnimationFrame(() => requestAnimationFrame(() => spinStart(s.res.n))); }
+  $.innerHTML = h + (showLB ? lbHtml() : '') + '<div style="text-align:center"><button class="alt" onclick="A.lb()">🏆 Classement</button><button class="alt" onclick="A.leave()">Quitter la salle</button></div>';
+  clearInterval(cdt);
+  if (rlMode === 'spin') {
+    animUntil = res.revealAt - off; clearTimeout(tmr); tmr = setTimeout(render, animUntil - Date.now() + 80); playSpin(res);
+    cdt = setInterval(() => { const e = document.getElementById('cd'); if (!e) return clearInterval(cdt); const r = Math.ceil((res.startAt - srvNow()) / 1000); e.textContent = r > 0 ? `Rien ne va plus… départ dans ${r}s` : '🎰 La bille tourne…'; }, 200);
+  }
+  if (room.game === 'rl' && s.phase === 'bet' && s.active && s.active.length && s.active.every(p => s.rbets && s.rbets[p]) && pl[0] === m && spinGuard !== s.round) { spinGuard = s.round; rpc('cg_roulette', { ...cred(), p_code: code }).then(refresh); }
   // Règlement des jetons côté serveur (une seule fois par manche)
   if (s.phase === 'result' && s.settled !== s.round && settling !== s.round) { settling = s.round; rpc('cg_settle', { ...cred(), p_code: code }).then(refresh); }
 }
