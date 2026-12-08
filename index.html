@@ -228,6 +228,10 @@
             <label>Message
                 <textarea name="message" required minlength="3" maxlength="1000"></textarea>
             </label>
+            <label>Capture d’écran (facultatif)
+                <input type="file" id="capture" accept="image/*">
+            </label>
+            <p><small>Pour être prévenu de la réponse, active les notifications avec la cloche avant d’envoyer.</small></p>
             <button>Envoyer</button>
             <p id="etat" role="status"></p>
         </form>
@@ -245,6 +249,30 @@
             document.getElementById("aucun").hidden = jeux.some(j => !j.hidden);
         });
 
+        const SUPABASE = "https://pzaxgimbvztmhnecbzkp.supabase.co";
+        const CLE = "sb_publishable_4Ityn4soX0fCHmu4Je9E4A_Mx60OO93"; // clé publique
+
+        // réduit l'image et la convertit en JPEG (retire aussi les données GPS d'une photo)
+        async function reduire(fichier) {
+            const img = await createImageBitmap(fichier);
+            const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+            const toile = Object.assign(document.createElement("canvas"), { width: img.width * k, height: img.height * k });
+            const ctx = toile.getContext("2d");
+            ctx.fillStyle = "#fff";
+            ctx.fillRect(0, 0, toile.width, toile.height);
+            ctx.drawImage(img, 0, 0, toile.width, toile.height);
+            return new Promise(ok => toile.toBlob(ok, "image/jpeg", 0.8));
+        }
+
+        async function envoyer(chemin, type, body) {
+            const r = await fetch(SUPABASE + chemin, {
+                method: "POST",
+                headers: { apikey: CLE, Authorization: "Bearer " + CLE, "Content-Type": type, Prefer: "return=minimal" },
+                body
+            });
+            if (!r.ok) throw new Error(r.status);
+        }
+
         const form = document.getElementById("formRetour");
         form.addEventListener("submit", async e => {
             e.preventDefault();
@@ -253,16 +281,16 @@
             bouton.disabled = true;
             etat.textContent = "Envoi…";
             try {
-                const r = await fetch("https://pzaxgimbvztmhnecbzkp.supabase.co/rest/v1/neon_retours", {
-                    method: "POST",
-                    headers: {
-                        apikey: "sb_publishable_4Ityn4soX0fCHmu4Je9E4A_Mx60OO93",
-                        "Content-Type": "application/json",
-                        Prefer: "return=minimal"
-                    },
-                    body: JSON.stringify(Object.fromEntries(new FormData(form)))
-                });
-                if (!r.ok) throw new Error(r.status);
+                const retour = Object.fromEntries(new FormData(form));
+                const abo = window.OneSignal?.User?.PushSubscription;
+                if (abo?.optedIn && abo.id) retour.abonnement = abo.id;
+
+                const fichier = document.getElementById("capture").files[0];
+                if (fichier) {
+                    retour.image = crypto.randomUUID() + ".jpg";
+                    await envoyer("/storage/v1/object/neon-captures/" + retour.image, "image/jpeg", await reduire(fichier));
+                }
+                await envoyer("/rest/v1/neon_retours", "application/json", JSON.stringify(retour));
                 form.reset();
                 etat.textContent = "Message envoyé, merci !";
             } catch {

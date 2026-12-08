@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://pzaxgimbvztmhnecbzkp.supabase.co; base-uri 'none'; form-action 'none'">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex, nofollow">
+    <title>NEON GAMES | Développeur</title>
+    <style>
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body { font-family: system-ui, sans-serif; background: #0b0820; color: #f3efff; max-width: 640px; margin: 0 auto; padding: 24px 16px; line-height: 1.5; }
+        h1 { color: #3de8ff; }
+        input:not([type=checkbox]), button { display: block; width: 100%; margin: 10px 0; padding: 12px; font: inherit; border-radius: 10px; border: 2px solid #8b35ff; background: #15102f; color: inherit; }
+        button { cursor: pointer; }
+        article { background: #15102f; border: 2px solid #8b35ff; border-radius: 16px; padding: 16px; margin: 16px 0; overflow-wrap: anywhere; }
+        article p { white-space: pre-wrap; }
+        article img, #qr { max-width: 100%; border-radius: 8px; }
+        #qr { background: #fff; padding: 8px; width: 220px; }
+        label { display: inline-block; margin-right: 24px; cursor: pointer; }
+        small { color: #bcb4df; }
+    </style>
+</head>
+<body>
+    <h1>Espace développeur</h1>
+
+    <form id="connexion">
+        <input name="email" type="email" placeholder="Email" autocomplete="username" required>
+        <input name="mdp" type="password" placeholder="Mot de passe" autocomplete="current-password" required>
+        <button>Se connecter</button>
+    </form>
+
+    <form id="double" hidden>
+        <div id="inscription" hidden>
+            <p>Première connexion : scanne ce code avec une application d’authentification (Google Authenticator, Aegis…).</p>
+            <img id="qr" alt="QR code à scanner">
+            <p><small>Ou saisis cette clé : <span id="secret"></span></small></p>
+        </div>
+        <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Code à 6 chiffres" autocomplete="one-time-code" required>
+        <button>Valider</button>
+    </form>
+
+    <section id="espace" hidden>
+        <button id="actualiser">Actualiser</button>
+        <button id="sortir">Se déconnecter</button>
+        <div id="liste"></div>
+    </section>
+
+    <p id="etat" role="status"></p>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+    <script src="admin.js"></script>
+</body>
+</html>
