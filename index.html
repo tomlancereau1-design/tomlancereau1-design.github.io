@@ -7,6 +7,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NEON GAMES | Web Arcade</title>
 
+    <link rel="manifest" href="/manifest.json">
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function (OneSignal) {
+        await OneSignal.init({
+        appId: "TON_APP_ID",
+        notifyButton: { enable: true } // petite cloche pour s'abonner
+        });
+    });
+    </script>
+
     <style>
         * {
             margin: 0;
@@ -255,7 +267,7 @@
 
             <!-- JEU 6 -->
             <div class="game-card" data-name="Jeu de cartes">
-                <img src="" alt="Jeu de cartes">
+                <img src="images/Jeu_de_carte_present.png" alt="Jeu de cartes">
                 <div class="game-info">
                     <h3>Jeu de cartes</h3>
                     <a href="Jeu de cartes/casino-duel.html" class="play-button">

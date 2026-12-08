@@ -1,0 +1,7 @@
+{
+  "name": "NEON GAMES",
+  "short_name": "NEON",
+  "start_url": "/",
+  "display": "standalone",
+  "icons": [{ "src": "/images/icon.png", "sizes": "512x512", "type": "image/png" }]
+}

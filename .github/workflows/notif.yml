@@ -1,0 +1,22 @@
+name: Notification nouveau jeu
+on:
+  push:
+    branches: [main]
+jobs:
+  notifier:
+    if: contains(github.event.head_commit.message, '[jeu]')
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          sleep 90  # laisse GitHub Pages se mettre à jour
+          curl --fail-with-body https://api.onesignal.com/notifications \
+            -H "Authorization: Key ${{ secrets.ONESIGNAL_API_KEY }}" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "app_id": "TON_APP_ID",
+              "target_channel": "push",
+              "included_segments": ["Total Subscriptions"],
+              "headings": {"en": "NEON GAMES"},
+              "contents": {"en": "Un nouveau jeu est disponible !"},
+              "url": "https://tomlancereau1-design.github.io"
+            }'
