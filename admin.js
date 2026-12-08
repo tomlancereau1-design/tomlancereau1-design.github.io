@@ -102,6 +102,29 @@ async function menage(retours) {
     if (orphelins.length) await db.storage.from("neon-captures").remove(orphelins.map(f => f.name));
 }
 
+for (const onglet of document.querySelectorAll("[data-onglet]"))
+    onglet.addEventListener("click", () => {
+        for (const o of document.querySelectorAll("[data-onglet]")) {
+            o.setAttribute("aria-pressed", o === onglet);
+            $(o.dataset.onglet).hidden = o !== onglet;
+        }
+        dire("");
+    });
+
+$("annonce").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target, bouton = f.querySelector("button");
+    const titre = f.titre.value.trim(), texte = f.texte.value.trim();
+    if (!confirm(`Envoyer à TOUS les abonnés ?\n\n${titre}\n${texte}`)) return;
+    bouton.disabled = true; // évite un double envoi
+    try {
+        ok(await db.rpc("neon_annoncer", { p_titre: titre, p_texte: texte }));
+        f.reset();
+        dire("Annonce envoyée à OneSignal.");
+    } catch (err) { dire("Erreur : " + err.message); }
+    bouton.disabled = false;
+});
+
 const sortir = () => location.reload();
 $("sortir").addEventListener("click", sortir);
 $("actualiser").addEventListener("click", charger);

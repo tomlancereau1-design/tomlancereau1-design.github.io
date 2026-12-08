@@ -12,7 +12,7 @@
         [hidden] { display: none !important; }
         body { font-family: system-ui, sans-serif; background: #0b0820; color: #f3efff; max-width: 640px; margin: 0 auto; padding: 24px 16px; line-height: 1.5; }
         h1 { color: #3de8ff; }
-        input:not([type=checkbox]), button { display: block; width: 100%; margin: 10px 0; padding: 12px; font: inherit; border-radius: 10px; border: 2px solid #8b35ff; background: #15102f; color: inherit; }
+        input:not([type=checkbox]), textarea, button { display: block; width: 100%; margin: 10px 0; padding: 12px; font: inherit; border-radius: 10px; border: 2px solid #8b35ff; background: #15102f; color: inherit; }
         button { cursor: pointer; }
         article { background: #15102f; border: 2px solid #8b35ff; border-radius: 16px; padding: 16px; margin: 16px 0; overflow-wrap: anywhere; }
         article p { white-space: pre-wrap; }
@@ -20,6 +20,9 @@
         #qr { background: #fff; padding: 8px; width: 220px; }
         label { display: inline-block; margin-right: 24px; cursor: pointer; }
         small { color: #bcb4df; }
+        textarea { min-height: 100px; resize: vertical; }
+        nav { display: flex; gap: 10px; }
+        nav button[aria-pressed=true] { background: #8b35ff; }
     </style>
 </head>
 <body>
@@ -42,9 +45,20 @@
     </form>
 
     <section id="espace" hidden>
-        <button id="actualiser">Actualiser</button>
         <button id="sortir">Se déconnecter</button>
-        <div id="liste"></div>
+        <nav>
+            <button data-onglet="demandes" aria-pressed="true">Demandes</button>
+            <button data-onglet="annonce" aria-pressed="false">Annonce</button>
+        </nav>
+        <div id="demandes">
+            <button id="actualiser">Actualiser</button>
+            <div id="liste"></div>
+        </div>
+        <form id="annonce" hidden>
+            <input name="titre" maxlength="60" value="NEON GAMES" placeholder="Titre" required>
+            <textarea name="texte" maxlength="180" placeholder="Message à tous les abonnés" required></textarea>
+            <button>Envoyer à tout le monde</button>
+        </form>
     </section>
 
     <p id="etat" role="status"></p>
