@@ -7,16 +7,20 @@ jobs:
     if: contains(github.event.head_commit.message, '[jeu]')
     runs-on: ubuntu-latest
     steps:
-      - run: |
+      - env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+          API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+        run: |
           sleep 90  # laisse GitHub Pages se mettre à jour
-          curl --fail-with-body https://api.onesignal.com/notifications \
-            -H "Authorization: Key ${{ secrets.ONESIGNAL_API_KEY }}" \
+          TEXTE=$(printf '%s' "$MESSAGE" | head -n 1 | sed 's/.*\[jeu\] *//')
+          jq -n --arg texte "${TEXTE:-Un nouveau jeu est disponible !}" '{
+            app_id: "652e8341-7c49-4424-b140-2e133138e197",
+            target_channel: "push",
+            included_segments: ["Total Users"],
+            headings: {en: "NEON GAMES"},
+            contents: {en: $texte},
+            url: "https://tomlancereau1-design.github.io"
+          }' | curl --fail-with-body https://api.onesignal.com/notifications \
+            -H "Authorization: Key $API_KEY" \
             -H "Content-Type: application/json" \
-            -d '{
-              "app_id": "652e8341-7c49-4424-b140-2e133138e197",
-              "target_channel": "push",
-              "included_segments": ["Total Users"],
-              "headings": {"en": "NEON GAMES"},
-              "contents": {"en": "Un nouveau jeu est disponible !"},
-              "url": "https://tomlancereau1-design.github.io"
-            }'
+            -d @-
