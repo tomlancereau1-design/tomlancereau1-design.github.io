@@ -19,6 +19,8 @@ input{padding:10px;border-radius:8px;border:0;font-size:1rem;width:150px;text-al
 .c.r{color:#c22}.c.h{background:repeating-linear-gradient(45deg,#a22,#a22 6px,#811 6px,#811 12px)}
 .chips{color:#e8c55b;font-weight:700}.msg{font-size:1.2rem;font-weight:700;margin:8px 0}
 small{opacity:.75}
+.c.sel{outline:3px solid #e8c55b;transform:translateY(-8px)}
+.wheel{display:block;width:min(100%,320px);margin:4px auto 10px}
 </style></head>
 <body><main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -30,7 +32,7 @@ const SUPABASE_KEY = "sb_publishable_4Ityn4soX0fCHmu4Je9E4A_Mx60OO93";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = document.getElementById('app');
 const SU = ['♠','♥','♦','♣'], RK = ['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-const GN = { war: 'Bataille', bj: 'Blackjack duel', pk: 'Poker Hold\'em', rl: 'Roulette' };
+const GN = { war: 'Bataille', bj: 'Blackjack duel', pk: 'Poker Hold\'em', om: 'Poker Omaha', st: 'Stud 5 cartes', p3: 'Poker 3 cartes', dr: 'Draw 5 cartes', rl: 'Roulette' };
 let user = null, room = null, code = null, settling = -1, notice = '', selGame = 'war', selMax = 2, chan = null;
 
 const rpc = async (fn, a, quiet) => { const { data, error } = await sb.rpc(fn, a); if (error) { if (!quiet) alert(error.message); return null; } return data === null ? true : data; };
@@ -60,6 +62,49 @@ function score5(cs) {
   return [cat, ...(st ? [st] : g)];
 }
 const best7 = cs => { let b = null; for (let i = 0; i < 7; i++) for (let j = i + 1; j < 7; j++) { const h = score5(cs.filter((_, k) => k !== i && k !== j)); if (!b || cmp(h, b) > 0) b = h; } return b; };
+const PKG = ['pk', 'om', 'st', 'p3', 'dr'], STG = { pk: 4, om: 4, st: 4, p3: 1 };
+const STL = { pk: ['avant le flop', 'flop', 'turn', 'river'], om: ['avant le flop', 'flop', 'turn', 'river'], st: ['carte 2', 'carte 3', 'carte 4', 'carte 5'], p3: ['ta main'] };
+const HN3 = ['Carte haute', 'Paire', 'Couleur', 'Quinte', 'Brelan', 'Quinte flush'];
+let dsel = new Set();
+function score3(cs) {
+  const r = cs.map(rank).sort((a, b) => b - a), fl = cs.every(c => c.s === cs[0].s), cnt = {};
+  r.forEach(x => cnt[x] = (cnt[x] || 0) + 1);
+  const g = Object.keys(cnt).map(Number).sort((a, b) => cnt[b] - cnt[a] || b - a), c = cnt[g[0]];
+  let st = 0; if (new Set(r).size === 3) { if (r[0] - r[2] === 2) st = r[0]; else if (r[0] === 14 && r[1] === 3) st = 3; }
+  return [st && fl ? 5 : c === 3 ? 4 : st ? 3 : fl ? 2 : c === 2 ? 1 : 0, ...(st ? [st] : g)];
+}
+function bestOm(h, b) {
+  let r = null;
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) for (let a = 0; a < 5; a++) for (let c = a + 1; c < 5; c++) for (let d = c + 1; d < 5; d++) {
+    const x = score5([h[i], h[j], b[a], b[c], b[d]]); if (!r || cmp(x, r) > 0) r = x;
+  }
+  return r;
+}
+const pokerScore = (g, h, b) => g === 'pk' ? best7(h.concat(b)) : g === 'om' ? bestOm(h, b) : g === 'p3' ? score3(h) : score5(h);
+const PO = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
+let lastSpin = -1, animUntil = 0, tmr = null;
+const pt = (r, a) => { const q = a * Math.PI / 180; return (150 + r * Math.sin(q)).toFixed(1) + ' ' + (150 - r * Math.cos(q)).toFixed(1); };
+function wheelHtml(s, anim) {
+  const n = s.phase === 'result' && s.res && s.res.n !== undefined ? s.res.n : null, k = n === null ? 0 : PO.indexOf(n), st = 360 / 37;
+  let w = '';
+  PO.forEach((x, i) => {
+    const a1 = (i - .5) * st, a2 = (i + .5) * st, col = x === 0 ? '#0a7a3b' : REDS.includes(x) ? '#c0272d' : '#151515';
+    w += `<path d="M${pt(132, a1)}A132 132 0 0 1 ${pt(132, a2)}L${pt(100, a2)}A100 100 0 0 0 ${pt(100, a1)}Z" fill="${col}" stroke="#e8c55b" stroke-width=".6"/>`;
+    const [tx, ty] = pt(116, i * st).split(' ');
+    w += `<text x="${tx}" y="${ty}" transform="rotate(${(i * st).toFixed(2)} ${tx} ${ty})" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="700" fill="#fff">${x}</text>`;
+  });
+  const rot = anim || n === null ? 0 : -k * st, ball = n === null ? 'opacity:0' : anim ? '' : 'transform:translateY(21px)';
+  return `<svg class="wheel" viewBox="0 0 300 300"><circle cx="150" cy="150" r="147" fill="#5a3a1e" stroke="#e8c55b" stroke-width="2"/><circle cx="150" cy="150" r="140" fill="#222"/>
+  <g id="wh" style="transform-origin:150px 150px;transform:rotate(${rot}deg)">${w}<circle cx="150" cy="150" r="98" fill="#7a4e24"/><circle cx="150" cy="150" r="60" fill="#5a3a1e" stroke="#e8c55b"/><circle cx="150" cy="150" r="14" fill="#e8c55b"/><path d="M150 90V210M90 150H210" stroke="#e8c55b" stroke-width="4"/></g>
+  <g id="bg" style="transform-origin:150px 150px"><circle id="bl" cx="150" cy="13" r="5.5" fill="#fff" stroke="#999" style="${ball}"/></g></svg>`;
+}
+function spinStart(n) {
+  const k = PO.indexOf(n), st = 360 / 37, wh = document.getElementById('wh'), bg = document.getElementById('bg'), bl = document.getElementById('bl');
+  if (!wh) return;
+  wh.style.transition = 'transform 4.8s cubic-bezier(.15,.55,.15,1)'; wh.style.transform = `rotate(${1800 - k * st}deg)`;
+  bg.style.transition = 'transform 4.2s cubic-bezier(.3,.15,.25,1)'; bg.style.transform = 'rotate(-2520deg)';
+  bl.style.transition = 'transform .9s ease-in 3.8s'; bl.style.transform = 'translateY(21px)';
+}
 const RT = { red: 'Rouge ×2', black: 'Noir ×2', even: 'Pair ×2', odd: 'Impair ×2', low: '1-18 ×2', high: '19-36 ×2', num: 'Numéro ×36' };
 const REDS = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
 const rouletteUI = (s, m) => (s.rbets && s.rbets[m]) ? '<div class="msg">Pari placé, en attente des autres…</div>' :
@@ -73,18 +118,18 @@ const rlResult = (r, pl) => `<div class="msg">🎰 Numéro ${r.n} (${r.n === 0 ?
 function startBet(s) { const a = room.players.filter(p => (s.chips[p] || 0) > 0); s.active = a; s.bets = {}; s.rbets = {}; s.folded = {}; s.board = []; s.hands = {}; s.res = null; s.phase = a.length < 2 ? 'over' : 'bet'; }
 function deal(s) {
   const g = room.game; s.bet = Math.min(...Object.values(s.bets)); s.deck = newDeck(); s.round++; s.turn = 0; s.folded = {};
-  const n = g === 'war' ? 1 : 2; s.active.forEach(p => s.hands[p] = s.deck.splice(0, n));
-  if (g === 'pk') { s.board = s.deck.splice(0, 5); s.stage = 0; }
+  const n = { war: 1, bj: 2, pk: 2, om: 4, st: 5, p3: 3, dr: 5 }[g]; s.active.forEach(p => s.hands[p] = s.deck.splice(0, n));
+  s.stage = 0; if (g === 'pk' || g === 'om') s.board = s.deck.splice(0, 5);
   if (g === 'war') resolve(s); else s.phase = 'play';
 }
 function resolve(s) {
   const g = room.game, live = s.active.filter(p => !s.folded[p]);
-  const sc = p => g === 'war' ? [rank(s.hands[p][0])] : g === 'bj' ? [total(s.hands[p]) > 21 ? -1 : total(s.hands[p])] : best7(s.hands[p].concat(s.board));
+  const sc = p => g === 'war' ? [rank(s.hands[p][0])] : g === 'bj' ? [total(s.hands[p]) > 21 ? -1 : total(s.hands[p])] : pokerScore(g, s.hands[p], s.board);
   let W = live;
   if (live.length > 1) { let b = null; live.forEach(p => { const x = sc(p); if (!b || cmp(x, b) > 0) b = x; }); W = live.filter(p => cmp(sc(p), b) === 0); }
   const L = s.active.filter(p => !W.includes(p)), delta = {};
   if (L.length) { L.forEach(p => delta[p] = -s.bet); W.forEach(p => delta[p] = Math.floor(s.bet * L.length / W.length)); }
-  const names = {}; if (g === 'pk' && live.length > 1) live.forEach(p => names[p] = HN[sc(p)[0]]);
+  const names = {}; if (PKG.includes(g) && live.length > 1) live.forEach(p => names[p] = (g === 'p3' ? HN3 : HN)[sc(p)[0]]);
   s.res = { W, L, delta, names }; s.phase = 'result';
 }
 const adv = s => { s.turn++; if (s.turn >= s.active.length) resolve(s); };
@@ -111,10 +156,12 @@ const A = {
     if (fold) s.folded[me()] = true;
     if (s.active.filter(x => !s.folded[x]).length < 2) return resolve(s);
     let i = s.turn + 1; while (i < s.active.length && s.folded[s.active[i]]) i++;
-    if (i >= s.active.length) { s.stage++; if (s.stage > 3) return resolve(s); i = 0; while (s.folded[s.active[i]]) i++; }
+    if (i >= s.active.length) { s.stage++; if (s.stage >= STG[room.game]) return resolve(s); i = 0; while (s.folded[s.active[i]]) i++; }
     s.turn = i;
   }),
   rt: k => { rt = k; render(); },
+  tog: i => { dsel.has(i) ? dsel.delete(i) : dsel.add(i); render(); },
+  draw: async () => { const ix = [...dsel]; dsel = new Set(); await act(s => { ix.forEach(i => s.hands[me()][i] = s.deck.shift()); adv(s); }); },
   rbet: async n => {
     const v = rt === 'num' ? parseInt(document.getElementById('rn').value) : null;
     if (rt === 'num' && !(v >= 0 && v <= 36)) return alert('Numéro entre 0 et 36');
@@ -138,10 +185,11 @@ async function enter(c) {
 setInterval(refresh, 3000);
 
 // ---------- Affichage ----------
-const card = (c, hide) => hide ? '<div class="c h"></div>' : `<div class="c ${c.s % 2 ? 'r' : ''}">${RK[c.r]}${SU[c.s]}</div>`;
+const card = (c, hide, x = '') => hide ? '<div class="c h"></div>' : `<div class="c ${c.s % 2 ? 'r' : ''} ${x}">${RK[c.r]}${SU[c.s]}</div>`;
 const head = () => `<h1>♠ Casino Duel ♥</h1><div class="box">👤 <b>${user.pseudo}</b> · <span class="chips">${user.chips} 🪙</span> ${notice ? '<div>' + notice + '</div>' : ''}</div>`;
 
 function render() {
+  if (Date.now() < animUntil) { clearTimeout(tmr); tmr = setTimeout(render, animUntil - Date.now() + 60); return; }
   if (!user) return $.innerHTML = `<h1>♠ Casino Duel ♥</h1><div class="box"><b>Connexion</b><br><input id="lp" placeholder="Pseudo" maxlength="16"><br>
     <input id="lpin" type="password" inputmode="numeric" placeholder="PIN (4-8 chiffres)" maxlength="8"><br>
     <button onclick="A.login()">Entrer</button><br><small>Pseudo inconnu = création du compte (100 jetons). +10 jetons offerts chaque jour.</small></div>`;
@@ -154,6 +202,7 @@ function render() {
 
   const s = room.state, pl = room.players, m = me();
   if (s.chips && s.chips[m] != null) user.chips = s.chips[m];
+  const rlAnim = room.game === 'rl' && s.phase === 'result' && s.res && s.res.n !== undefined && lastSpin !== s.round;
   let h = `<h1>♠ Casino Duel ♥</h1><div class="box">Salle <b>${code}</b> · ${GN[room.game]} · ${pl.length}/${room.max_players} joueurs<br>👤 ${m} · <span class="chips">${user.chips} 🪙</span></div>`;
 
   if (s.phase === 'lobby') {
@@ -162,10 +211,17 @@ function render() {
   } else {
     const g = room.game, turnP = s.phase === 'play' ? s.active[s.turn] : null, hide = s.phase === 'play' && (g === 'bj' || g === 'pk');
     const box = p => `<div class="box ${p === turnP ? 'turn' : ''}">${p === m ? 'Toi' : p} · <span class="chips">${s.chips[p]} 🪙</span>${s.bets && s.bets[p] ? ' · mise ' + s.bets[p] : ''}${s.rbets && s.rbets[p] ? ' · pari placé' : ''}${s.folded && s.folded[p] ? ' · couché' : ''}${s.res && s.res.names && s.res.names[p] ? ' · ' + s.res.names[p] : ''}
-      <div class="hand">${((s.hands || {})[p] || []).map((c, i) => card(c, hide && p !== m && (g === 'pk' || i === 0))).join('')}</div>
+      <div class="hand">${handHtml(p)}</div>
       ${g === 'bj' && p === m && (s.hands || {})[p] && s.hands[p].length ? 'Total : ' + total(s.hands[p]) : ''}</div>`;
-    const bd = g === 'pk' && s.board && s.board.length && (s.phase === 'play' || s.phase === 'result') ? `<div class="box">Table<div class="hand">${s.board.slice(0, s.phase === 'result' ? 5 : [0, 3, 4, 5][s.stage]).map(c => card(c)).join('')}</div></div>` : '';
-    h += pl.filter(p => p !== m).map(box).join('') + bd + box(m);
+    const handHtml = p => {
+      const hs = (s.hands || {})[p] || [], on = s.phase === 'play', vis = g === 'st' && on ? [2, 3, 4, 5][s.stage] : hs.length;
+      return hs.slice(0, vis).map((c, i) => {
+        if (g === 'dr' && on && p === m && turnP === m) return `<span onclick="A.tog(${i})">${card(c, false, dsel.has(i) ? 'sel' : '')}</span>`;
+        return card(c, on && p !== m && (g === 'bj' || g === 'st' ? i === 0 : g !== 'war'));
+      }).join('');
+    };
+    const bd = (g === 'pk' || g === 'om') && s.board && s.board.length && (s.phase === 'play' || s.phase === 'result') ? `<div class="box">Table<div class="hand">${s.board.slice(0, s.phase === 'result' ? 5 : [0, 3, 4, 5][s.stage]).map(c => card(c)).join('')}</div></div>` : '';
+    h += (g === 'rl' ? wheelHtml(s, rlAnim) : '') + pl.filter(p => p !== m).map(box).join('') + bd + box(m);
     const act_ = (s.active || []).includes(m);
     if (s.phase === 'bet') {
       if (!act_) h += '<div class="msg">Tu n\'as plus de jetons : tu regardes cette manche.</div>';
@@ -173,13 +229,14 @@ function render() {
       else if (s.bets[m]) h += `<div class="msg">Mise placée, en attente des autres…</div>`;
       else h += '<div class="msg">Place ta mise</div>' + [10, 50, 100, s.chips[m]].map((n, i) => `<button ${n > s.chips[m] ? 'disabled' : ''} onclick="A.bet(${n})">${i === 3 ? 'Tapis (' + n + ')' : n}</button>`).join('');
     } else if (s.phase === 'play') {
-      h += turnP === m ? '<div class="msg">À toi de jouer</div>' + (g === 'pk' ? `<button onclick="A.pk(0)">Rester (${['avant le flop', 'flop', 'turn', 'river'][s.stage]})</button><button class="alt" onclick="A.pk(1)">Se coucher</button>` : '<button onclick="A.hit()">Tirer</button><button class="alt" onclick="A.stand()">Rester</button>') : `<div class="msg">Tour de ${turnP}…</div>`;
+      h += turnP === m ? '<div class="msg">À toi de jouer</div>' + (g === 'dr' ? `<div>Clique sur les cartes à remplacer</div><button onclick="A.draw()">Changer ${dsel.size} carte(s)</button>` : g !== 'bj' ? `<button onclick="A.pk(0)">Rester (${STL[g][s.stage]})</button><button class="alt" onclick="A.pk(1)">Se coucher</button>` : '<button onclick="A.hit()">Tirer</button><button class="alt" onclick="A.stand()">Rester</button>') : `<div class="msg">Tour de ${turnP}…</div>`;
     } else if (s.phase === 'result') {
-      const d = s.res.delta[m] || 0; if (g === 'rl') h += rlResult(s.res, pl);
+      const d = s.res.delta[m] || 0; if (g === 'rl') h += rlAnim ? '<div class="msg">🎰 La bille tourne…</div>' : rlResult(s.res, pl);
       else h += `<div class="msg">${s.res.L.length ? 'Vainqueur(s) : ' + s.res.W.join(', ') : 'Égalité, personne ne perd rien'}<br>${d > 0 ? '🎉 +' + d : d < 0 ? '😬 ' + d : ''}</div><button onclick="A.next()">Manche suivante</button>`;
     } else if (s.phase === 'over') h += '<div class="msg">Partie terminée : pas assez de joueurs avec des jetons.</div>';
   }
   $.innerHTML = h + '<div style="text-align:center"><button class="alt" onclick="A.leave()">Quitter la salle</button></div>';
+  if (rlAnim) { lastSpin = s.round; animUntil = Date.now() + 5200; clearTimeout(tmr); tmr = setTimeout(render, 5300); requestAnimationFrame(() => requestAnimationFrame(() => spinStart(s.res.n))); }
   // Règlement des jetons côté serveur (une seule fois par manche)
   if (s.phase === 'result' && s.settled !== s.round && settling !== s.round) { settling = s.round; rpc('cg_settle', { ...cred(), p_code: code }).then(refresh); }
 }
