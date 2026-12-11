@@ -7,13 +7,19 @@ jobs:
     if: contains(github.event.head_commit.message, '[jeu]')
     runs-on: ubuntu-latest
     steps:
-      - env:
+      - name: Texte du message
+        env:
           MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          TEXTE=$(printf '%s' "$MESSAGE" | head -n 1 | sed 's/.*\[jeu\] *//')
+          echo "TEXTE=${TEXTE:-Un nouveau jeu est disponible !}" >> "$GITHUB_ENV"
+
+      - name: Notification push
+        env:
           API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
         run: |
           sleep 90  # laisse GitHub Pages se mettre à jour
-          TEXTE=$(printf '%s' "$MESSAGE" | head -n 1 | sed 's/.*\[jeu\] *//')
-          jq -n --arg texte "${TEXTE:-Un nouveau jeu est disponible !}" '{
+          jq -n --arg texte "$TEXTE" '{
             app_id: "652e8341-7c49-4424-b140-2e133138e197",
             target_channel: "push",
             included_segments: ["Total Users"],
@@ -22,5 +28,16 @@ jobs:
             url: "https://tomlancereau1-design.github.io"
           }' | curl --fail-with-body https://api.onesignal.com/notifications \
             -H "Authorization: Key $API_KEY" \
+            -H "Content-Type: application/json" \
+            -d @-
+
+      - name: Message dans la messagerie du site
+        if: always()
+        env:
+          JETON: ${{ secrets.NEON_JETON }}
+        run: |
+          jq -n --arg j "$JETON" --arg t "$TEXTE" '{p_jeton: $j, p_titre: "Nouveauté", p_texte: $t}' \
+          | curl --fail-with-body -sS https://pzaxgimbvztmhnecbzkp.supabase.co/rest/v1/rpc/neon_publier \
+            -H "apikey: sb_publishable_4Ityn4soX0fCHmu4Je9E4A_Mx60OO93" \
             -H "Content-Type: application/json" \
             -d @-

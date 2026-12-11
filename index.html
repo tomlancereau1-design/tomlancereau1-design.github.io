@@ -15,13 +15,31 @@
     OneSignalDeferred.push(async function (OneSignal) {
         await OneSignal.init({
             appId: "652e8341-7c49-4424-b140-2e133138e197",
-            notifyButton: { enable: true } // petite cloche pour s'abonner
+            notifyButton: { enable: false } // remplacé par notre propre cloche (#cloche)
+        });
+
+        const cloche = document.getElementById("cloche");
+        const info = document.getElementById("cloche-info");
+        const abonnement = OneSignal.User.PushSubscription;
+        const dire = texte => { info.textContent = texte; info.hidden = !texte; };
+        const majCloche = () => { cloche.hidden = abonnement.optedIn; if (abonnement.optedIn) dire(""); };
+        majCloche();
+        abonnement.addEventListener("change", majCloche);
+
+        cloche.addEventListener("click", async () => {
+            if (!OneSignal.Notifications.isPushSupported())
+                return dire("Ce navigateur ne gère pas les notifications. Sur iPhone : Partager > Sur l’écran d’accueil, puis ouvre le site depuis l’icône.");
+            if (OneSignal.Notifications.permissionNative === "denied")
+                return dire("Les notifications sont bloquées pour ce site. Clique sur le cadenas à côté de l’adresse pour les autoriser, puis recharge la page.");
+            try { await abonnement.optIn(); majCloche(); }
+            catch { dire("Impossible d’activer les notifications. Un bloqueur de publicités peut en être la cause."); }
         });
     });
     </script>
 
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
+        [hidden] { display: none !important; }
         body {
             font-family: Outfit, system-ui, sans-serif;
             color: #f3efff;
@@ -136,6 +154,43 @@
         #retours button:disabled { opacity: .5; cursor: wait; }
         #etat { margin-top: 12px; }
 
+        .onglets { display: flex; justify-content: center; gap: 12px; margin-bottom: 28px; }
+        .onglets button {
+            padding: 9px 26px;
+            font: 600 1rem Outfit, system-ui, sans-serif;
+            color: #bcb4df;
+            background: transparent;
+            border: 2px solid #8b35ff88;
+            border-radius: 30px;
+            cursor: pointer;
+        }
+        .onglets button[aria-selected="true"] { color: #0b0820; background: #3de8ff; border-color: #3de8ff; }
+        .onglets button:focus-visible, #cloche:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+        #badge { margin-left: 8px; padding: 1px 8px; font-size: .85rem; color: #fff; background: #ff4f8b; border-radius: 20px; }
+
+        #messagerie { width: min(720px, 100% - 32px); margin-inline: auto; display: grid; gap: 16px; }
+        .message { padding: 16px 20px; background: #15102f; border: 2px solid #8b35ff66; border-radius: 16px; }
+        .message h3 { font: 600 1.15rem/1.3 Outfit, system-ui, sans-serif; color: #3de8ff; }
+        .message time { display: block; margin-bottom: 8px; font-size: .9rem; color: #8d85b3; }
+        .message p { white-space: pre-wrap; overflow-wrap: anywhere; }
+        #vide { text-align: center; color: #bcb4df; }
+
+        #cloche {
+            position: fixed; right: 16px; bottom: 16px; z-index: 10;
+            display: flex; align-items: center; gap: 8px;
+            padding: 12px 18px;
+            font: 600 1rem Outfit, system-ui, sans-serif;
+            color: #0b0820; background: #3de8ff;
+            border: 0; border-radius: 40px; cursor: pointer;
+            box-shadow: 0 0 22px #3de8ffaa;
+        }
+        #cloche svg { width: 22px; height: 22px; fill: currentColor; }
+        #cloche-info {
+            position: fixed; right: 16px; bottom: 78px; z-index: 10;
+            max-width: min(320px, 100% - 32px); padding: 12px 16px;
+            background: #15102f; border: 2px solid #3de8ff; border-radius: 14px;
+        }
+
         #aucun { text-align: center; color: #bcb4df; margin-top: 20px; }
         footer { text-align: center; color: #8d85b3; padding: 56px 0 90px; }
 
@@ -152,6 +207,12 @@
         <a class="lien-retour" href="#retours">Proposer une idée ou donner ton avis</a>
     </header>
 
+    <nav class="onglets" aria-label="Sections">
+        <button type="button" id="onglet-jeux" aria-selected="true" aria-controls="panneau-jeux">Jeux</button>
+        <button type="button" id="onglet-messagerie" aria-selected="false" aria-controls="messagerie">Messagerie<span id="badge" hidden></span></button>
+    </nav>
+
+    <div id="panneau-jeux">
     <main>
         <!-- Pour ajouter un jeu : copie un bloc <a class="jeu">…</a> et change le lien, la couleur (--c), l'image et les textes -->
         <a class="jeu" href="GENESIS/index.html" style="--c:#39ff88">
@@ -210,6 +271,12 @@
     </main>
 
     <p id="aucun" hidden>Aucun jeu ne correspond à ta recherche.</p>
+    </div>
+
+    <section id="messagerie" aria-live="polite" hidden>
+        <p id="vide" hidden></p>
+        <div id="liste-messages" style="display: contents"></div>
+    </section>
 
     <section id="retours">
         <h2>Ton avis compte</h2>
@@ -236,6 +303,12 @@
             <p id="etat" role="status"></p>
         </form>
     </section>
+
+    <button type="button" id="cloche" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z"/></svg>
+        Activer les notifications
+    </button>
+    <p id="cloche-info" role="status" hidden></p>
 
     <footer>© 2026 NEON GAMES</footer>
 
@@ -298,6 +371,68 @@
             }
             bouton.disabled = false;
         });
+
+        // MESSAGERIE : annonces et nouveautés des 7 derniers jours
+        const panneauJeux = document.getElementById("panneau-jeux");
+        const messagerie = document.getElementById("messagerie");
+        const recherche = document.getElementById("recherche");
+        const badge = document.getElementById("badge");
+        let messages = [];
+
+        const vu = () => { try { return Date.parse(localStorage.getItem("neon_vu")) || 0; } catch { return 0; } };
+
+        function majBadge() {
+            const n = messages.filter(m => Date.parse(m.cree_le) > vu()).length;
+            badge.textContent = n;
+            badge.hidden = n === 0 || !messagerie.hidden;
+        }
+
+        function afficherMessages() {
+            const vide = document.getElementById("vide");
+            vide.hidden = messages.length > 0;
+            vide.textContent = "Aucun message pour le moment.";
+            document.getElementById("liste-messages").replaceChildren(...messages.map(m => {
+                const a = Object.assign(document.createElement("article"), { className: "message" });
+                const titre = Object.assign(document.createElement("h3"), { textContent: m.titre });
+                const date = Object.assign(document.createElement("time"), {
+                    dateTime: m.cree_le,
+                    textContent: new Date(m.cree_le).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" })
+                });
+                a.append(titre, date, Object.assign(document.createElement("p"), { textContent: m.texte }));
+                return a;
+            }));
+        }
+
+        async function chargerMessages() {
+            try {
+                const r = await fetch(SUPABASE + "/rest/v1/neon_messages?select=titre,texte,cree_le&order=cree_le.desc&limit=50", { headers: { apikey: CLE } });
+                if (!r.ok) throw new Error(r.status);
+                messages = await r.json();
+                afficherMessages();
+            } catch {
+                const vide = document.getElementById("vide");
+                vide.hidden = false;
+                vide.textContent = "Impossible de charger les messages pour le moment.";
+            }
+            majBadge();
+        }
+
+        function ouvrir(messagerieActive) {
+            panneauJeux.hidden = messagerieActive;
+            messagerie.hidden = !messagerieActive;
+            recherche.hidden = messagerieActive;
+            document.getElementById("onglet-jeux").setAttribute("aria-selected", !messagerieActive);
+            document.getElementById("onglet-messagerie").setAttribute("aria-selected", messagerieActive);
+            if (messagerieActive) {
+                chargerMessages().then(() => {
+                    if (messages.length) try { localStorage.setItem("neon_vu", messages[0].cree_le); } catch {}
+                    badge.hidden = true;
+                });
+            }
+        }
+        document.getElementById("onglet-jeux").addEventListener("click", () => ouvrir(false));
+        document.getElementById("onglet-messagerie").addEventListener("click", () => ouvrir(true));
+        chargerMessages();
     </script>
 </body>
 </html>
