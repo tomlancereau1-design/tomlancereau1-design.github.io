@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f0b1e">
+<title>Apéro Party — Jeux à boire</title>
+<style>
+:root{--bg:#0f0b1e;--p:#1b1535;--p2:#2a2150;--tx:#f4f1ff;--mu:#9d93c9;--ac:#ff4f87;--ac2:#ffb703;--ok:#2ee59d;--ko:#ff4757}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(circle at 20% 0,#2a1760 0,var(--bg) 55%) fixed;color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+#app{max-width:560px;margin:auto;padding:16px 16px 40px}
+h1{font-size:34px;margin:6px 0;letter-spacing:-1px}h1 span{color:var(--ac)}
+h3{margin:0 0 10px;font-size:17px}
+.hero{text-align:center;padding:18px 0 8px}.logo{font-size:56px}
+.mu{color:var(--mu)}.sm{font-size:13px}.center{text-align:center}
+.panel{background:var(--p);border:1px solid #ffffff14;border-radius:16px;padding:16px;margin-bottom:14px}
+.panel.warn{border-color:var(--ac2);color:var(--ac2)}
+label{display:block;font-size:13px;color:var(--mu);margin:8px 0 4px}
+input[type=text],input:not([type]){width:100%;padding:13px;border-radius:12px;border:1px solid #ffffff22;background:#120d28;color:var(--tx);font-size:17px;margin-bottom:10px}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.btn{display:block;width:100%;padding:14px;border:0;border-radius:14px;background:linear-gradient(135deg,var(--ac),#ff7a45);color:#fff;font-size:17px;font-weight:700;cursor:pointer;margin:8px 0}
+.btn:active{transform:scale(.98)}.btn:disabled{opacity:.4}
+.btn.sec{background:var(--p2)}.btn.sm{display:inline-block;width:auto;padding:8px 16px;font-size:14px}
+.btn.up{background:linear-gradient(135deg,#16a34a,var(--ok))}.btn.down{background:linear-gradient(135deg,#dc2626,#fb7185)}
+.or{text-align:center;color:var(--mu);margin:6px 0}
+.foot{color:var(--mu);font-size:12px;text-align:center;margin-top:24px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.top>div{min-width:84px}.top>div:last-child{text-align:right}
+.x{background:var(--p2);color:var(--tx);border:0;border-radius:10px;padding:8px 12px;font-size:14px;cursor:pointer}
+.code{font-size:52px;font-weight:800;letter-spacing:10px;color:var(--ac2);margin:4px 0 8px;padding-left:10px}
+.plist{display:flex;flex-direction:column;gap:6px}
+.pl{display:flex;align-items:center;gap:10px;background:#120d28;border-radius:10px;padding:8px 10px}.pl.me{outline:1px solid var(--ac)}
+.pl .n{background:var(--p2);border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-size:13px}
+.pl .nm{flex:1;font-weight:600}.ctl button{background:var(--p2);color:var(--tx);border:0;border-radius:8px;width:32px;height:32px;margin-left:4px;cursor:pointer}.ctl button:disabled{opacity:.3}
+.fld{margin-bottom:12px}.two{display:flex;gap:10px}.chk{display:flex;gap:10px;align-items:center;color:var(--tx);font-size:15px}.chk input{width:20px;height:20px;margin:0;accent-color:var(--ac)}
+.games{display:grid;gap:10px}.g{display:flex;gap:12px;align-items:center;text-align:left;background:var(--p);border:1px solid #ffffff14;border-radius:16px;padding:14px;color:var(--tx);cursor:pointer;width:100%;font:inherit}
+.g:active{background:var(--p2)}.g .e{font-size:34px}.g b{display:block;font-size:17px}.g span{color:var(--mu);font-size:13px}
+.drv{font-size:26px;font-weight:800;margin:4px 0 10px}.prog{height:8px;background:#120d28;border-radius:8px;overflow:hidden;margin-bottom:6px}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .4s}
+.cards{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.card{width:58px;height:84px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;user-select:none}
+.card.back{background:repeating-linear-gradient(45deg,#3b2a8c,#3b2a8c 6px,#4a37a8 6px,#4a37a8 12px);border:2px solid #7c6bd6;color:#fff;font-size:18px}
+.card.back.next{border-color:var(--ac2);animation:pulse 1.2s infinite}
+.card.face{background:#fff;color:#111;animation:pop .4s}.card.face.red{color:#e11d48}.card.face b,.card.face i{font-size:24px;line-height:1.1;font-style:normal}
+.card.big{width:112px;height:162px;margin:0 auto 10px}.card.big b,.card.big i{font-size:46px}
+.mini{background:#fff;color:#111;border-radius:5px;padding:1px 6px;font-weight:700}.mini.red{color:#e11d48}
+.ban{border-radius:14px;padding:14px;text-align:center;margin-bottom:14px;font-weight:600;animation:pop .4s}
+.ban.ok{background:#12372b;border:1px solid var(--ok)}.ban.ko{background:#3d1520;border:1px solid var(--ko)}.ban big{display:block;font-size:26px;margin-top:6px;color:var(--ac2)}
+.two2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{background:var(--p2);color:var(--tx);border:1px solid transparent;border-radius:20px;padding:6px 12px;font-size:14px;cursor:pointer}.chip.on{border-color:var(--ac2);color:var(--ac2)}
+.card-big{padding:28px 18px}.big{font-size:26px;font-weight:800;margin:10px 0;line-height:1.25}.pen{font-size:30px;font-weight:800;color:var(--ac2)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);background:#000d;padding:10px 18px;border-radius:20px;opacity:0;transition:.25s;pointer-events:none;max-width:90%;text-align:center}#toast.show{opacity:1;transform:translate(-50%,0)}
+@keyframes pulse{50%{box-shadow:0 0 14px var(--ac2)}}@keyframes pop{from{transform:scale(.6) rotateY(90deg);opacity:0}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ====== CONFIG : à remplir (Supabase → Project Settings → API) ====== */
+const SUPABASE_URL = 'https://VOTRE-PROJET.supabase.co';
+const SUPABASE_ANON_KEY = 'VOTRE_CLE_ANON_PUBLIQUE';
+/* ==================================================================== */
+
+const configured = !SUPABASE_URL.includes('VOTRE');
+// Pas de session auth persistée : on n'écrase pas le stockage d'un autre site Supabase du même domaine github.io
+const db = configured ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}) : null;
+
+/* ---------- utilitaires ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd = n => Math.floor(Math.random()*n), pick = a => a[rnd(a.length)];
+const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
+const uid = () => crypto.randomUUID ? crypto.randomUUID() : 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+const LS = {get(k){try{return JSON.parse(localStorage.getItem('drk_'+k))}catch{return null}},set(k,v){try{localStorage.setItem('drk_'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('drk_'+k)}catch{}}};
+let tt; function toast(m){const e=$('#toast');e.textContent=m;e.className='show';clearTimeout(tt);tt=setTimeout(()=>e.className='',2800);}
+
+/* ---------- état ---------- */
+let me = LS.get('me'); if(!me||!me.pid){me={pid:uid(),name:''};LS.set('me',me);}
+let cfg = Object.assign({n:8,min:1,max:5,cul:10,restart:false}, LS.get('cfg')||{});
+let room=null, players=[], channel=null, poll=null, sig='', dragging=false, pending=false;
+let seenSpin=null, spinUntil=0, spinning=false, spinTimer=0, seenBus=null;
+const isHost = () => room && room.host===me.pid;
+
+/* ---------- données des jeux ---------- */
+const GAMES={
+ bus:{e:'🚌',t:"L'autoroute",d:'Plus haut ou plus bas ? Les cartes sont réparties sur les téléphones alignés.'},
+ never:{e:'🙅',t:"Je n'ai jamais",d:'Ceux qui l\'ont déjà fait boivent.'},
+ likely:{e:'👉',t:'Le plus susceptible de',d:'Tout le monde désigne, le plus désigné boit.'},
+ kings:{e:'👑',t:'Cercle des rois',d:'Une carte = une règle. Gare au 4e roi !'},
+ roulette:{e:'🎰',t:'Roulette',d:'Le hasard désigne qui boit, et combien.'}
+};
+const NEVER=["menti à mes parents pour sortir en soirée.","fait semblant d'être malade pour rater les cours ou le travail.","envoyé un message à la mauvaise personne.","stalké quelqu'un sur les réseaux pendant des heures.","oublié le prénom de quelqu'un juste après qu'on me l'ait dit.","dormi en cours ou en réunion.","chanté sous la douche… à fond.","pleuré devant un dessin animé.","raté un train, un bus ou un avion.","triché à un examen.","gardé un objet qui n'appartenait pas à moi.","envoyé un vocal de plus de 5 minutes.","mangé quelque chose tombé par terre.","fini une soirée sans me souvenir de la fin.","dansé sur une table.","menti sur mon âge.","fait semblant de connaître une chanson.","raté mon permis de conduire.","regretté une coupe de cheveux ou un tatouage.","ghosté quelqu'un.","ri à un moment très sérieux.","bu un verre qui n'était pas le mien.","vomi après une soirée.","passé la nuit dehors sans prévenir personne.","pris un selfie dans les toilettes.","été mis dehors d'un endroit.","regardé le téléphone de quelqu'un sans permission.","fait du karaoké.","fait semblant de ne pas voir quelqu'un dans la rue.","mangé le repas de quelqu'un d'autre dans le frigo."];
+const LIKELY=["finir en garde à vue pour une bêtise.","oublier son propre anniversaire.","s'endormir en pleine soirée.","pleurer devant une pub.","devenir célèbre.","se perdre avec un GPS.","gagner au loto et tout dépenser en une semaine.","arriver en retard à son propre mariage.","se faire arnaquer.","manger le dernier morceau sans demander.","tomber en panne d'essence.","lire les messages des autres par-dessus l'épaule.","parler à un inconnu dans le métro.","casser un objet chez des amis.","vomir le premier ce soir.","danser sur une table.","avoir des enfants en premier.","partir vivre à l'étranger.","oublier ses clés ou son téléphone.","faire un scandale au restaurant.","dire un secret par accident.","tout plaquer pour ouvrir un food truck.","tomber amoureux en vacances.","rater son réveil un jour important."];
+const DATA={never:NEVER,likely:LIKELY};
+const RULES=[["As — Cascade","Tout le monde boit à la suite. Personne ne s'arrête avant toi !"],["2 — Toi","Tu désignes quelqu'un qui boit."],["3 — Moi","Tu bois."],["4 — Sol","Le dernier à toucher le sol boit."],["5 — Pouce","Pose ton pouce sur la table quand tu veux, le dernier à t'imiter boit."],["6 — Catégorie","Choisis une catégorie. Chacun son tour cite un mot, le premier qui sèche boit."],["7 — Ciel","Le dernier à lever la main boit."],["8 — Mate","Choisis un binôme : il boit à chaque fois que tu bois (jusqu'au prochain 8)."],["9 — Rime","Dis un mot, chacun son tour trouve une rime. Qui sèche boit."],["10 — Jamais","Dis « Je n'ai jamais… », ceux qui l'ont fait boivent."],["Valet — Règle","Invente une règle valable jusqu'à la fin de la partie."],["Dame — Questions","Jusqu'à ton prochain tour, quiconque répond à tes questions boit."],["Roi — Verre central","Verse un peu de ta boisson dans le verre du milieu. Le 4e roi tiré le boit !"]];
+const SU='♠♥♦♣', VAL=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const isRed = c => [1,2].includes(Math.floor(c/13));
+const cardFace=(c,cls='')=>`<div class="card face ${cls} ${isRed(c)?'red':''}"><b>${VAL[c%13]}</b><i>${SU[Math.floor(c/13)]}</i></div>`;
+const txtCard=c=>`<span class="mini ${isRed(c)?'red':''}">${VAL[c%13]}${SU[Math.floor(c/13)]}</span>`;
+function penalty(c){ if(rnd(100)<c.cul) return {t:'cul'}; const lo=Math.min(c.min,c.max),hi=Math.max(c.min,c.max); return {t:'sips',n:lo+rnd(hi-lo+1)}; }
+const penTxt = p => p.t==='cul' ? '🍺 CUL SEC' : `${p.n} gorgée${p.n>1?'s':''}`;
+
+/* ---------- Supabase : salle ---------- */
+const genCode=()=>{const L='ABCDEFGHJKLMNPQRSTUVWXYZ';return Array.from({length:4},()=>L[rnd(L.length)]).join('');};
+const sortP = a => [...a].sort((x,y)=>x.seat-y.seat||String(x.joined_at).localeCompare(String(y.joined_at)));
+function readName(){const v=(($('#name')||{}).value||'').trim();if(!v){toast('Entre ton prénom');return null;}me.name=v.slice(0,16);LS.set('me',me);return me.name;}
+
+async function createRoom(){
+  if(!db) return toast('Supabase non configuré'); if(!readName()) return;
+  db.rpc('drk_cleanup').then(()=>{},()=>{});
+  for(let t=0;t<5;t++){
+    const code=genCode(), {error}=await db.from('drk_rooms').insert({code,host:me.pid,game:'lobby',state:{}});
+    if(!error) return joinRoom(code);
+    if(error.code!=='23505') return toast('Erreur : '+error.message);
+  }
+}
+async function joinFromHome(){
+  if(!db) return toast('Supabase non configuré'); if(!readName()) return;
+  const c=$('#code').value.trim().toUpperCase(); if(c.length!==4) return toast('Le code fait 4 lettres'); joinRoom(c);
+}
+async function joinRoom(code,quiet){
+  const {data:r,error}=await db.from('drk_rooms').select('code').eq('code',code).maybeSingle();
+  if(error) return quiet||toast(error.message);
+  if(!r){ LS.del('session'); return quiet||toast('Salle introuvable'); }
+  const {data:ps}=await db.from('drk_players').select('*').eq('room_code',code);
+  if((ps||[]).some(p=>p.pid===me.pid)) await db.from('drk_players').update({name:me.name}).match({room_code:code,pid:me.pid});
+  else { const seat=Math.max(0,...(ps||[]).map(p=>p.seat))+1;
+    const {error:e}=await db.from('drk_players').insert({room_code:code,pid:me.pid,name:me.name,seat}); if(e) return toast(e.message); }
+  LS.set('session',{code}); seenBus=null;
+  try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{});}catch{}
+  await subscribe(code);
+}
+function unsubscribe(){ if(channel){db.removeChannel(channel);channel=null;} clearInterval(poll); }
+async function subscribe(code){
+  unsubscribe(); await refresh(code);
+  channel=db.channel('drk-'+code+'-'+me.pid)
+    .on('postgres_changes',{event:'*',schema:'public',table:'drk_rooms',filter:'code=eq.'+code},p=>{ if(p.eventType==='DELETE') leaveLocal('La salle a été fermée'); else {room=p.new;render();} })
+    .on('postgres_changes',{event:'*',schema:'public',table:'drk_players',filter:'room_code=eq.'+code},()=>refresh(code))
+    .subscribe();
+  poll=setInterval(()=>refresh(code),3000); // filet de sécurité si le realtime n'est pas actif
+}
+async function refresh(code){
+  const [a,b]=await Promise.all([db.from('drk_rooms').select('*').eq('code',code).maybeSingle(),db.from('drk_players').select('*').eq('room_code',code)]);
+  if(a.error||b.error) return;
+  if(!a.data) return leaveLocal("La salle n'existe plus");
+  const ps=sortP(b.data||[]);
+  if(!ps.some(p=>p.pid===me.pid)) return leaveLocal('Tu as été retiré de la salle');
+  room=a.data; players=ps; render();
+}
+function leaveLocal(msg){ unsubscribe(); room=null; players=[]; LS.del('session'); render(true); if(msg) toast(msg); }
+async function leave(){
+  if(!room) return;
+  if(isHost()){ if(!confirm("Tu es l'hôte : fermer la salle pour tout le monde ?")) return; await db.from('drk_rooms').delete().eq('code',room.code); }
+  else await db.from('drk_players').delete().match({room_code:room.code,pid:me.pid});
+  leaveLocal();
+}
+async function setRoom(game,state){
+  const patch={game,state,updated_at:new Date().toISOString()};
+  room={...room,...patch}; render();
+  const {error}=await db.from('drk_rooms').update(patch).eq('code',room.code); if(error) toast(error.message);
+}
+async function mv(pid,d){
+  const i=players.findIndex(p=>p.pid===pid),j=i+d; if(j<0||j>=players.length) return;
+  const o=players.map(p=>p.pid); [o[i],o[j]]=[o[j],o[i]];
+  await Promise.all(o.map((id,k)=>db.from('drk_players').update({seat:k+1}).match({room_code:room.code,pid:id})));
+  refresh(room.code);
+}
+async function kick(pid){ await db.from('drk_players').delete().match({room_code:room.code,pid}); refresh(room.code); }
+function share(){
+  const u=location.origin+location.pathname+'?room='+room.code;
+  if(navigator.share) navigator.share({title:'Apéro Party',text:'Rejoins ma salle '+room.code,url:u}).catch(()=>{});
+  else if(navigator.clipboard) navigator.clipboard.writeText(u).then(()=>toast('Lien copié !'));
+}
+const toLobby=()=>setRoom('lobby',{});
+
+/* ---------- lancement des jeux ---------- */
+function newBus(c,pen,drv,restart){
+  const n=Math.min(c.n,52);
+  return {n,deck:shuffle([...Array(52).keys()]).slice(0,n),k:1,drv,pen,restart:!!restart,st:{ok:0,miss:0,sips:0,cul:0},last:null,done:false,reset:false};
+}
+function startGame(g){
+  LS.set('cfg',cfg);
+  const pen={min:cfg.min,max:cfg.max,cul:cfg.cul}, first=pick(players).pid, ord=a=>shuffle(a.map((_,i)=>i));
+  const S={
+    bus:()=>newBus(cfg,pen,first,cfg.restart),
+    never:()=>({order:ord(NEVER),i:0,pen}),
+    likely:()=>({order:ord(LIKELY),i:0,pen,p:penalty(pen)}),
+    kings:()=>({deck:shuffle([...Array(52).keys()]),i:0,cur:null,kings:0,drawer:first,by:null}),
+    roulette:()=>({pen,spin:null})
+  };
+  setRoom(g,S[g]());
+}
+
+/* ---------- l'autoroute ---------- */
+function blocks(n,P){const b=Math.floor(n/P),x=n%P;let s=0;return Array.from({length:P},(_,k)=>{const l=b+(k<x?1:0),r=[s,s+l];s+=l;return r;});}
+function guess(dir){
+  const s=room.state; if(s.done||s.reset||s.drv!==me.pid) return;
+  const prev=s.deck[s.k-1]%13, nx=s.deck[s.k], r=nx%13, ok=dir==='up'?r>prev:r<prev, st={...s.st}; let p=null;
+  if(ok) st.ok++; else { st.miss++; p=penalty(s.pen); if(p.t==='cul') st.cul++; else st.sips+=p.n; }
+  const k=s.k+1, end=k>=s.n&&(ok||!s.restart);
+  setRoom('bus',{...s,k,st,done:end,reset:!ok&&s.restart&&!end,last:{ok,dir,p,drv:s.drv,card:nx,n:(s.last?s.last.n:0)+1}});
+}
+function busRestart(){ const s=room.state; setRoom('bus',{...newBus({n:s.n},s.pen,s.drv,s.restart),st:s.st,last:s.last}); }
+function busAgain(){ const s=room.state,i=players.findIndex(p=>p.pid===s.drv),nx=players[(i+1)%players.length]; setRoom('bus',newBus({n:s.n},s.pen,nx.pid,s.restart)); }
+function setDriver(pid){ setRoom('bus',{...room.state,drv:pid}); }
+
+function busView(){
+  const s=room.state,P=players.length,bl=blocks(s.n,P),idx=players.findIndex(p=>p.pid===me.pid),[a,z]=bl[idx]||[0,0];
+  const drv=players.find(p=>p.pid===s.drv),amD=s.drv===me.pid,dn=esc(drv?drv.name:'?'),last=s.last,st=s.st;
+  let h=`<div class="panel center"><div class="mu">Conducteur du bus</div><div class="drv">🚌 ${dn}${amD?' (toi)':''}</div><div class="prog"><i style="width:${Math.min(s.k,s.n)/s.n*100}%"></i></div><div class="mu sm">Carte ${Math.min(s.k,s.n)} / ${s.n} · dernière carte : ${txtCard(s.deck[s.k-1])}</div></div>`;
+  if(last){ const ln=esc((players.find(p=>p.pid===last.drv)||{name:'?'}).name);
+    h+=last.ok?`<div class="ban ok">✅ ${ln} a bon ! ${last.dir==='up'?'⬆':'⬇'} ${txtCard(last.card)}</div>`
+      :`<div class="ban ko">❌ ${ln} s'est trompé ${last.dir==='up'?'⬆':'⬇'} ${txtCard(last.card)}<big>${last.p.t==='cul'?'🍺 CUL SEC !':'Bois '+penTxt(last.p)}</big></div>`; }
+  if(s.done) h+=`<div class="panel center"><h3>🏁 Terminus !</h3><p>✅ ${st.ok} bonnes · ❌ ${st.miss} erreurs<br>🍺 ${st.sips} gorgée${st.sips>1?'s':''} · 🔥 ${st.cul} cul sec</p>${(amD||isHost())?'<button class="btn" onclick="busAgain()">Nouveau conducteur ▶</button>':'<p class="mu">En attente du prochain départ…</p>'}</div>`;
+  else if(amD) h+=s.reset?`<button class="btn" onclick="busRestart()">🔁 Recommencer du début</button>`
+    :`<div class="two2"><button class="btn up" onclick="guess('up')">⬆ Plus haut</button><button class="btn down" onclick="guess('down')">⬇ Plus bas</button></div><p class="mu center sm">As = la plus basse, Roi = la plus haute. Égalité = perdu.</p>`;
+  else h+=`<div class="panel center mu">${dn} réfléchit… 🤔</div>`;
+  h+=`<div class="panel"><h3>Ton téléphone : position ${idx+1} / ${P}</h3><p class="mu sm" style="margin-top:-4px">Alignez les téléphones dans l'ordre des positions (1 → ${P}) pour former l'autoroute.${z>a?` Tes cartes : n°${a+1} à ${z}.`:''}</p>`;
+  if(z===a) h+=`<p class="center mu">Pas de carte sur ce téléphone (plus de joueurs que de cartes).</p>`;
+  else { h+='<div class="cards">'; for(let i=a;i<z;i++) h+=i<s.k?cardFace(s.deck[i]):`<div class="card back ${i===s.k&&!s.done?'next':''}">${i+1}</div>`; h+='</div>'; }
+  h+='</div>';
+  if(isHost()&&!s.done) h+=`<div class="panel"><h3>Changer de conducteur</h3><div class="chips">${players.map(p=>`<button class="chip ${p.pid===s.drv?'on':''}" onclick="setDriver('${p.pid}')">${esc(p.name)}</button>`).join('')}</div></div>`;
+  return h;
+}
+
+/* ---------- jeux à cartes de prompts ---------- */
+function nextPrompt(){ const s=room.state; let i=s.i+1,o=s.order; if(i>=o.length){o=shuffle(o);i=0;} setRoom(room.game,{...s,order:o,i,p:penalty(s.pen)}); }
+function promptView(){
+  const s=room.state,g=room.game,t=esc(DATA[g][s.order[s.i]]);
+  const b=g==='never'?`<div class="mu">Je n'ai jamais…</div><div class="big">${t}</div><p class="mu">Ceux qui l'ont déjà fait boivent 1 gorgée.</p>`
+    :`<div class="mu">Qui est le plus susceptible de…</div><div class="big">${t}</div><p>Au 3, tout le monde désigne quelqu'un.<br>Le plus désigné boit <b>${penTxt(s.p)}</b>.</p>`;
+  return `<div class="panel center card-big">${b}<div class="mu sm">${s.i+1} / ${s.order.length}</div></div><button class="btn" onclick="nextPrompt()">Suivant ▶</button>`;
+}
+
+/* ---------- cercle des rois ---------- */
+function drawKing(){
+  let s=room.state; if(s.drawer!==me.pid) return;
+  let {deck,i,kings}=s; if(i>=52){deck=shuffle([...Array(52).keys()]);i=0;kings=0;}
+  const c=deck[i], nx=players[(players.findIndex(p=>p.pid===me.pid)+1)%players.length].pid;
+  setRoom('kings',{deck,i:i+1,cur:c,kings:kings+(c%13===12?1:0),drawer:nx,by:me.pid});
+}
+function kingsView(){
+  const s=room.state,drw=players.find(p=>p.pid===s.drawer),by=players.find(p=>p.pid===s.by); let h='';
+  if(s.cur!=null){ const r=s.cur%13;
+    h+=`<div class="panel center">${cardFace(s.cur,'big')}<div class="mu sm">tirée par ${esc(by?by.name:'?')}</div><h3 style="margin-top:8px">${RULES[r][0]}</h3><p>${RULES[r][1]}</p>${r===12?`<p class="pen">${s.kings}/4 rois${s.kings===4?' — bois le verre central !':''}</p>`:''}</div>`;
+  } else h+=`<div class="panel center mu">Le paquet est prêt…</div>`;
+  h+=s.drawer===me.pid?`<button class="btn" onclick="drawKing()">🃏 Tirer une carte</button>`:`<div class="panel center mu">C'est à ${esc(drw?drw.name:'?')} de tirer…</div>`;
+  return h+`<p class="mu center sm">Cartes restantes : ${52-s.i}</p>`;
+}
+
+/* ---------- roulette ---------- */
+function spinRoulette(){ if(spinning) return; const s=room.state; setRoom('roulette',{...s,spin:{target:pick(players).pid,p:penalty(s.pen),ts:Date.now()}}); }
+function rouletteView(){
+  const sp=room.state.spin; let r='<div class="mu">Appuie sur lancer pour désigner une victime…</div>';
+  if(sp){ const t=players.find(p=>p.pid===sp.target);
+    r=spinning?`<div class="big" id="spin">…</div>`:`<div class="big">${esc(t?t.name:'?')}</div><div class="pen">${sp.p.t==='cul'?'🍺 CUL SEC !':penTxt(sp.p)}</div>`; }
+  return `<div class="panel center card-big">${r}</div><button class="btn" onclick="spinRoulette()" ${spinning?'disabled':''}>🎰 Lancer</button>`;
+}
+function trackSpin(){
+  const sp=room&&room.game==='roulette'&&room.state.spin;
+  if(sp&&sp.ts!==seenSpin){ seenSpin=sp.ts; spinUntil=Date.now()+1800; setTimeout(()=>render(true),1900); }
+  spinning=Date.now()<spinUntil;
+}
+
+/* ---------- écrans ---------- */
+const topbar=(t,back)=>`<div class="top"><div>${back&&isHost()?'<button class="x" onclick="toLobby()">⬅ Salon</button>':''}</div><b>${t}</b><div><button class="x" onclick="leave()">Quitter</button></div></div><div class="mu center sm" style="margin:-6px 0 12px">Salle <b>${room.code}</b> · ${players.length} joueur${players.length>1?'s':''}</div>`;
+const WARN='<p class="foot">🔞 Réservé aux majeurs. L\'abus d\'alcool est dangereux pour la santé, à consommer avec modération. Ne conduisez pas après avoir bu.</p>';
+
+function home(){
+  const q=(new URLSearchParams(location.search).get('room')||'').toUpperCase().slice(0,4);
+  return `<div class="hero"><div class="logo">🍻</div><h1>Apéro<span>Party</span></h1><p class="mu">Jeux à boire multijoueur — chacun sur son téléphone.</p></div>
+  ${configured?'':'<div class="panel warn">⚠️ Renseigne SUPABASE_URL et SUPABASE_ANON_KEY en haut du fichier index.html.</div>'}
+  <div class="panel"><label>Ton prénom</label><input id="name" maxlength="16" value="${esc(me.name)}" placeholder="Ex : Tom" autocomplete="off">
+  <button class="btn" onclick="createRoom()">Créer une salle</button><div class="or">— ou —</div>
+  <label>Code de la salle</label><input id="code" maxlength="4" value="${esc(q)}" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:8px;text-align:center" autocomplete="off">
+  <button class="btn sec" onclick="joinFromHome()">Rejoindre</button></div>${WARN}`;
+}
+function playerList(host){
+  return `<div class="plist">${players.map((p,i)=>`<div class="pl${p.pid===me.pid?' me':''}"><span class="n">${i+1}</span><span class="nm">${esc(p.name)}${p.pid===room.host?' 👑':''}</span>${host?`<span class="ctl"><button onclick="mv('${p.pid}',-1)" ${i===0?'disabled':''}>↑</button><button onclick="mv('${p.pid}',1)" ${i===players.length-1?'disabled':''}>↓</button>${p.pid!==me.pid?`<button onclick="kick('${p.pid}')">✕</button>`:''}</span>`:''}</div>`).join('')}</div>`;
+}
+const sl=(k,min,max,step=1)=>`<input type="range" min="${min}" max="${max}" step="${step}" value="${cfg[k]}" oninput="cfg.${k}=+this.value;document.getElementById('v_${k}').textContent=this.value;LS.set('cfg',cfg)">`;
+function lobby(){
+  const host=isHost();
+  let h=topbar('Salon')+`<div class="panel center"><div class="mu">Code de la salle</div><div class="code">${room.code}</div><button class="btn sec sm" onclick="share()">📤 Inviter</button></div>
+  <div class="panel"><h3>Joueurs (${players.length})</h3>${playerList(host)}${host?'<p class="mu sm" style="margin-bottom:0">L\'ordre = la position des téléphones dans l\'autoroute.</p>':''}</div>`;
+  if(!host) return h+`<div class="panel center mu">⏳ L'hôte choisit le jeu…</div>`+WARN;
+  h+=`<div class="panel"><h3>Réglages</h3>
+  <div class="fld"><label>Cartes de l'autoroute : <b id="v_n">${cfg.n}</b></label>${sl('n',3,20)}</div>
+  <div class="fld"><label>Pénalité mini : <b id="v_min">${cfg.min}</b> gorgée(s)</label>${sl('min',1,10)}</div>
+  <div class="fld"><label>Pénalité maxi : <b id="v_max">${cfg.max}</b> gorgée(s)</label>${sl('max',1,15)}</div>
+  <div class="fld"><label>Chance de cul sec : <b id="v_cul">${cfg.cul}</b>%</label>${sl('cul',0,50,5)}</div>
+  <label class="chk"><input type="checkbox" ${cfg.restart?'checked':''} onchange="cfg.restart=this.checked;LS.set('cfg',cfg)"> Autoroute : recommencer du début en cas d'erreur</label></div>
+  <h3>Choisis un jeu</h3><div class="games">${Object.entries(GAMES).map(([k,g])=>`<button class="g" onclick="startGame('${k}')"><span class="e">${g.e}</span><div><b>${g.t}</b><span>${g.d}</span></div></button>`).join('')}</div>`;
+  return h+WARN;
+}
+function gameScreen(){
+  const g=GAMES[room.game]; if(!g) return topbar('?',true);
+  return topbar(g.e+' '+g.t,true)+({bus:busView,never:promptView,likely:promptView,kings:kingsView,roulette:rouletteView}[room.game])();
+}
+function after(){
+  if(spinning&&!spinTimer) spinTimer=setInterval(()=>{const e=$('#spin');if(!e||Date.now()>=spinUntil){clearInterval(spinTimer);spinTimer=0;return;}e.textContent=pick(players).name;},90);
+  if(room&&room.game==='bus'){ const l=room.state.last,n=l?l.n:0;
+    if(n!==seenBus){ if(seenBus!==null&&navigator.vibrate) navigator.vibrate(l&&!l.ok?[200,80,200]:40); seenBus=n; } }
+}
+function render(force){
+  if(dragging){pending=true;return;}
+  const s=JSON.stringify([room,players]); if(!force&&s===sig) return; sig=s;
+  trackSpin();
+  $('#app').innerHTML=!room?home():room.game==='lobby'?lobby():gameScreen();
+  after();
+}
+
+/* ---------- démarrage ---------- */
+document.addEventListener('pointerdown',e=>{if(e.target.type==='range')dragging=true;});
+['pointerup','pointercancel','touchend'].forEach(ev=>document.addEventListener(ev,()=>{if(dragging){dragging=false;if(pending){pending=false;render(true);}}}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&room)refresh(room.code);});
+render(true);
+const ss=LS.get('session'); if(db&&ss&&me.name) joinRoom(ss.code,true);
+</script>
+</body>
+</html>
