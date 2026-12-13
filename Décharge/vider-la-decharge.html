@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vider la décharge</title>
+<meta name="claude:search" content="Petit jeu web en fil de fer sur la surconsommation. Le joueur doit vider une décharge d’objets (vêtements, voiture, téléphone), mais chaque clic propose une excuse pour garder l’objet. Style blueprint noir et blanc, dessiné en traits. Compteur de CO₂ et sources chiffrées à la fin. Dure moins de dix minutes.">
+<style>
+:root{--bg:#f3f3ef;--fg:#1a1a1a;--dim:#8a8a84;--grid:#dcdcd5;--acc:#d6261c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161a;--fg:#e8e8e2;--dim:#7c7f86;--grid:#23262c;--acc:#ff5a4d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Courier New",Courier,monospace;min-height:100vh;
+background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:0 0 4px;letter-spacing:-.02em}
+p{margin:0}
+.sub{color:var(--dim);font-size:.85rem;margin-bottom:14px}
+.bar{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;border:2px solid var(--fg);padding:8px 12px;background:var(--bg);font-size:.85rem}
+.zone{border:2px dashed var(--fg);margin-top:12px;padding:10px;background:var(--bg);position:relative}
+.lab{position:absolute;top:-11px;left:10px;background:var(--bg);padding:0 6px;font-size:.8rem}
+#dump{min-height:260px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:0}
+.it{width:80px;height:80px;background:none;border:0;color:var(--fg);cursor:pointer;margin:-6px;padding:0;transition:transform .15s}
+.it:hover,.it:focus-visible{transform:scale(1.15) rotate(0deg)!important;color:var(--acc);outline:none}
+.it svg,.mini svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.it.out{animation:out .5s forwards;pointer-events:none}
+@keyframes out{to{transform:translateY(160px) scale(.3);opacity:0}}
+#home{min-height:74px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.mini{width:42px;height:42px;color:var(--fg)}
+.empty{color:var(--dim);font-size:.85rem}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.ov.on{display:flex}
+.card{background:var(--bg);border:2px solid var(--fg);max-width:440px;width:100%;padding:18px;max-height:90vh;overflow:auto}
+.card .ic{width:70px;height:70px;margin:0 auto 8px;display:block}
+.card .ic svg{width:100%;height:100%;fill:none;stroke:var(--fg);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.q{font-size:1.05rem;margin-bottom:14px;text-align:center}
+.ch{display:block;width:100%;text-align:left;font:inherit;background:none;color:var(--fg);border:2px solid var(--fg);padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.ch:hover,.ch:focus-visible{background:var(--fg);color:var(--bg);outline:none}
+.res{text-align:center}
+.res b{color:var(--acc)}
+.res p{margin-bottom:14px}
+.go{font:inherit;background:var(--fg);color:var(--bg);border:0;padding:10px 18px;cursor:pointer}
+.go:hover{background:var(--acc)}
+.stats{text-align:left;font-size:.85rem;border-top:1px dashed var(--fg);padding-top:10px;margin:12px 0}
+.card.big{max-width:580px}
+.co{color:var(--dim);font-size:.85rem}
+.big .res{text-align:left}
+.big h2{font-size:1.2rem;margin:0 0 8px}
+.big .tot{border:2px solid var(--fg);padding:10px;margin:10px 0;font-size:.95rem}
+.big .tot b{color:var(--acc)}
+.facts{padding-left:18px;font-size:.85rem;margin:8px 0}
+.facts li{margin-bottom:8px}
+.facts a,.src a{color:var(--fg)}
+.src{font-size:.75rem;color:var(--dim);border-top:1px dashed var(--fg);padding-top:8px;margin:10px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Vider la décharge</h1>
+<p class="sub">Objectif : te débarrasser de tout. Clique sur un objet pour le jeter.</p>
+<div class="bar"><span>Décharge : <b id="nd">0</b></span><span>Chez toi : <b id="nh">0</b></span><span>CO₂ déjà émis : <b id="nc">0</b> kg</span></div>
+<div class="zone"><span class="lab">la décharge</span><div id="dump"></div></div>
+<div class="zone"><span class="lab">chez toi</span><div id="home"><span class="empty">Rien pour l’instant…</span></div></div>
+</main>
+
+<div class="ov" id="ov"><div class="card" id="card"></div></div>
+
+<script>
+var ICONS={
+tshirt:'<path d="M18 10 8 18l5 8 6-4v28h22V22l6 4 5-8-10-8Q30 18 18 10Z"/>',
+sneaker:'<path d="M6 38V28l14-2 6 6 14 2q14 2 14 10v2H6ZM6 40h48M24 36l3-4M30 38l3-4"/>',
+phone:'<rect x="19" y="5" width="22" height="50" rx="4"/><path d="M27 49h6"/>',
+laptop:'<rect x="12" y="14" width="36" height="24"/><path d="M5 42h50l-4 6H9Z"/>',
+tv:'<rect x="7" y="16" width="46" height="30" rx="2"/><path d="m22 6 8 10 8-10M22 52h16M30 46v6"/>',
+car:'<path d="M5 40V30l9-2 6-10h20l7 10 8 2v10ZM20 18l-3 10h26l-4-10Z"/><circle cx="18" cy="42" r="5"/><circle cx="43" cy="42" r="5"/>',
+teddy:'<circle cx="30" cy="22" r="10"/><circle cx="21" cy="13" r="4"/><circle cx="39" cy="13" r="4"/><ellipse cx="30" cy="44" rx="12" ry="12"/><path d="M27 22h.1M33 22h.1M28 26h4"/>',
+lamp:'<path d="M20 8h20l6 20H14ZM30 28v22M20 52h20"/>',
+books:'<rect x="9" y="40" width="42" height="9"/><rect x="13" y="30" width="36" height="10"/><rect x="8" y="20" width="40" height="10" transform="rotate(-6 28 25)"/>',
+phones:'<path d="M12 38V30a18 18 0 0 1 36 0v8"/><rect x="7" y="36" width="9" height="15" rx="3"/><rect x="44" y="36" width="9" height="15" rx="3"/>',
+jeans:'<path d="M16 6h28l3 48H33l-3-30-3 30H13ZM16 14h28"/>',
+coat:'<path d="M20 8 10 16l3 36h11V20M40 8l10 8-3 36H36V20M20 8h20M30 20v32"/>',
+dress:'<path d="M22 6l4 10h8l4-10M26 16l-8 38h24l-8-38M22 30h16"/>',
+sweater:'<path d="M20 8h20l12 14-6 6-5-5v25H19V23l-5 5-6-6Z"/>',
+pc:'<rect x="6" y="8" width="26" height="44"/><path d="M11 14h16M11 20h16M19 46h.1"/><rect x="38" y="14" width="18" height="26"/><path d="M47 40v8M40 48h14"/>',
+tablet:'<rect x="9" y="10" width="42" height="40" rx="4"/><path d="M30 45h.1"/>',
+pad:'<path d="M14 20h32q10 2 10 18t-8 10-10-8H22L16 48q-10 6-12-10T14 20Z"/><path d="M20 28v8M16 32h8M42 30h.1M47 34h.1"/>',
+camera:'<rect x="6" y="18" width="48" height="30" rx="3"/><circle cx="30" cy="33" r="9"/><path d="M20 18l3-6h14l3 6"/>',
+bike:'<circle cx="14" cy="40" r="10"/><circle cx="46" cy="40" r="10"/><path d="M14 40l10-18h16l6 18M24 22l8 18H14M22 16h8"/>',
+bag:'<path d="M14 20h32l4 32H10ZM22 20v-6q8-8 16 0v6M22 32h16"/>'
+};
+var OBJ=[
+["tshirt","ce t-shirt",7],["sneaker","ces baskets",20],["phone","ce vieux téléphone",80],["laptop","cet ordinateur portable",183],
+["tv","cette télé",371],["car","cette voiture",3740],["teddy","cet ours en peluche",5,1],["lamp","cette lampe",10,1],["books","ces livres",8,1],["phones","ce casque audio",25,1],
+["jeans","ce jean",25],["coat","ce manteau",89],["dress","cette robe",45],["sweater","ce pull en laine",56],["pc","cet ordinateur fixe",169],
+["tablet","cette tablette",60,1],["pad","cette manette de jeu",25,1],["camera","cet appareil photo",40,1],["bike","ce vélo",120,1],["bag","ce sac",15,1]];
+var Q=[
+["Tu es sûr de vouloir jeter {o} ?",[["Non, ça peut toujours servir.","futur"],["Non, j’y suis attaché.","sent"],["Non, ça vaut peut-être de l’argent.","valeur"]]],
+["Quand as-tu utilisé {o} pour la dernière fois ?",[["Je ne sais plus, mais je vais m’y remettre.","futur"],["Peu importe, il a une histoire.","sent"],["Il est encore en parfait état !","etat"]]],
+["Quelqu’un en voudra peut-être. Tu le donnes ?",[["Je préfère le garder, au cas où.","futur"],["Non, c’est un souvenir.","sent"],["Je l’ai payé trop cher pour m’en séparer.","valeur"]]],
+["Allez, {o}, ça prend de la place. Au revoir ?",[["Pas question, il est encore bon.","etat"],["Je le garde pour plus tard.","futur"],["Il me rappelle de bons moments.","sent"]]],
+["Tu pourrais en racheter un autre si besoin.",[["Justement, je le garde pour ne pas en racheter.","futur"],["Mais celui-là est spécial.","sent"],["Ça coûte cher, un neuf.","valeur"]]],
+["Il y en a déjà un autre chez toi, non ?",[["Oui, mais celui-là est en secours.","futur"],["Oui, mais il est plus joli.","etat"],["Et alors, j’ai la place.","futur"]]],
+["Quelqu’un t’a offert {o} ?",[["Oui, je ne peux pas le jeter.","sent"],["Non, mais je l’ai acheté en promo.","valeur"],["Peu importe, je le garde.","futur"]]],
+["Franchement, tu t’en sers ?",[["Pas vraiment, mais ça pourrait changer.","futur"],["Il n’a aucun défaut.","etat"],["Il a une valeur sentimentale.","sent"]]],
+["Un jour, il sera peut-être à la mode.",[["Exactement, je le garde.","valeur"],["De toute façon, je l’aime bien.","sent"],["Ça ne se jette pas, ça.","etat"]]],
+["Dernière chance pour {o}. Tu le jettes ?",[["Non, je ne suis pas prêt.","sent"],["Non, ça me servira un jour.","futur"],["Non, ce serait du gâchis.","etat"]]]
+];
+var REP=["Il retourne chez toi.","Direction l’étagère du fond.","Dans un carton, au grenier.","Il rejoint les autres.","Dans un coin du garage.","Encore un de plus à la maison."];
+var TAGN={futur:"« ça servira plus tard »",sent:"« valeur sentimentale »",valeur:"« ça vaut de l’argent »",etat:"« encore en bon état »"};
+var left,home,tags,lastQ;
+function svg(k){return '<svg viewBox="0 0 60 60">'+ICONS[k]+'</svg>'}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function start(){
+ left=OBJ.slice();home=[];tags={futur:0,sent:0,valeur:0,etat:0};lastQ=-1;
+ document.getElementById("ov").classList.remove("on");render();
+}
+function render(){
+ var d=document.getElementById("dump");d.innerHTML="";
+ shuffle(left).forEach(function(o){
+  var b=document.createElement("button");b.className="it";b.setAttribute("aria-label","Jeter "+o[1]);
+  b.style.transform="rotate("+(Math.random()*50-25)+"deg)";b.style.marginTop=(Math.random()*20-10)+"px";
+  b.innerHTML=svg(o[0]);b.onclick=function(){ask(o,b)};d.appendChild(b);
+ });
+ var h=document.getElementById("home");
+ h.innerHTML=home.length?home.map(function(o){return '<span class="mini">'+svg(o[0])+'</span>'}).join(""):'<span class="empty">Rien pour l’instant…</span>';
+ document.getElementById("nd").textContent=left.length;
+ document.getElementById("nh").textContent=home.length;
+ document.getElementById("nc").textContent=f(home.reduce(function(s,o){return s+o[2]},0));
+}
+function ask(o,btn){
+ var i;do{i=Math.floor(Math.random()*Q.length)}while(i===lastQ);lastQ=i;
+ var q=Q[i],c=document.getElementById("card");c.className="card";
+ c.innerHTML='<span class="ic">'+svg(o[0])+'</span><p class="q">'+q[0].replace("{o}",o[1])+'</p>';
+ shuffle(q[1]).forEach(function(a){
+  var b=document.createElement("button");b.className="ch";b.textContent=a[0];
+  b.onclick=function(){keep(o,a[1],btn)};c.appendChild(b);
+ });
+ document.getElementById("ov").classList.add("on");
+}
+function keep(o,tag,btn){
+ tags[tag]++;
+ var c=document.getElementById("card");
+ c.innerHTML='<div class="res"><p><b>Gardé.</b></p><p>'+REP[Math.floor(Math.random()*REP.length)]+'</p><p class="co">'+co2txt(o)+'</p><button class="go" id="ok">Continuer</button></div>';
+ document.getElementById("ok").focus();
+ document.getElementById("ok").onclick=function(){
+  document.getElementById("ov").classList.remove("on");
+  btn.classList.add("out");
+  setTimeout(function(){
+   left=left.filter(function(x){return x!==o});home.push(o);render();
+   if(!left.length)end();
+  },450);
+ };
+}
+function end(){
+ var top=Object.keys(tags).sort(function(a,b){return tags[b]-tags[a]})[0];
+ var c=document.getElementById("card");
+ c.innerHTML='<div class="res"><p class="q"><b>La décharge est vide.</b></p><p>Mais tu n’as rien jeté : les '+home.length+' objets sont chez toi.</p>'
+ +'<div class="stats">Ton excuse préférée : '+TAGN[top]+' ('+tags[top]+' fois).<br><br>Garder tout, c’est continuer à acheter sans jamais se demander pourquoi. Sans changer ses habitudes, la décharge se remplit de nouveau.</div>'
+ +'<button class="go" id="re">Rejouer</button></div>';
+ document.getElementById("ov").classList.add("on");
+ document.getElementById("re").onclick=start;
+}
+function f(n){return Math.round(n).toLocaleString("fr-FR")}
+function co2txt(o){return "Sa fabrication a déjà émis environ "+f(o[2])+" kg de CO₂e."}
+function end(){
+ var tot=home.reduce(function(s,o){return s+o[2]},0);
+ var top=Object.keys(tags).sort(function(a,b){return tags[b]-tags[a]})[0];
+ var c=document.getElementById("card");c.className="card big";
+ var L=function(u,t){return '<a href="'+u+'" target="_blank" rel="noopener">'+t+'</a>'};
+ c.innerHTML='<div class="res"><h2>La décharge est vide.</h2><p>Mais tu n’as rien jeté : les '+home.length+' objets sont chez toi.</p>'
+ +'<div class="tot">Leur fabrication a émis environ <b>'+f(tot)+' kg de CO₂e</b>, soit '+Math.round(tot/82)+' % de l’empreinte carbone annuelle moyenne d’un Français (8,2 tonnes). Ton excuse préférée : '+TAGN[top]+' ('+tags[top]+' fois).</div>'
+ +'<h2>Ce que disent les chiffres</h2><ol class="facts">'
+ +'<li><b>Électronique.</b> Le monde a produit 62 millions de tonnes de déchets électroniques en 2022, et seulement 22,3 % ont été collectés et recyclés officiellement. On attend 82 millions de tonnes en 2030. '+L("https://www.itu.int/en/ITU-D/Environment/Pages/Publications/The-Global-E-waste-Monitor-2024.aspx","Global E-waste Monitor 2024 (ONU)")+'</li>'
+ +'<li><b>Vêtements.</b> Chaque seconde, l’équivalent d’un camion-benne de textiles est enfoui ou brûlé. Entre 2000 et 2015, la production de vêtements a doublé alors que le nombre de fois où on les porte a baissé de 36 %. '+L("https://www.unep.org/news-and-stories/story/five-ways-reduce-waste-fashion-industry","PNUE, d’après la Fondation Ellen MacArthur")+'</li>'
+ +'<li><b>Mode et climat.</b> La mode produit entre 2 et 8 % des émissions mondiales de CO₂. '+L("https://unep.org/news-and-stories/story/putting-brakes-fast-fashion","PNUE")+'</li>'
+ +'<li><b>Fabrication.</b> Un ordinateur de 2 kg demande 800 kg de matières premières et 1,5 tonne d’eau, pour 183 kg de CO₂e émis à la fabrication contre 7,6 kg à l’usage. '+L("https://agirpourlatransition.ademe.fr/particuliers/entreprises/particuliers/bureau/numerique/calculez-lempreinte-carbone-usages-numeriques","ADEME")+'</li>'
+ +'<li><b>Eau.</b> Fabriquer un jean en coton demande environ 7 500 litres d’eau. '+L("https://www.ecologie.gouv.fr/sites/default/files/documents/Fiche-presse-affichage-environnemental.pdf","Ministère de la Transition écologique (source ONU)")+'</li>'
+ +'<li><b>Garder plus longtemps.</b> Conserver une télé de 40-49 pouces qui fonctionne encore évite environ 170 kg de CO₂e, soit 670 km en voiture. '+L("https://presse.ademe.fr/wp-content/uploads/2020/06/CP-Allongement-et-r%C3%A9paration-10062020.pdf","ADEME, 2020")+'</li>'
+ +'<li><b>Ton budget carbone.</b> Un Français émet en moyenne 8,2 tonnes de CO₂ par an, contre 2 tonnes pour limiter le réchauffement. '+L("https://agirpourlatransition.ademe.fr/particuliers/evaluer-son-impact/calculer-empreinte-carbone/connaissez-vous-votre-empreinte-climat","ADEME")+'</li></ol>'
+ +'<p>Garder tout ne règle rien : le problème commence à l’achat. Acheter moins, réparer et faire durer pèse plus que bien trier.</p>'
+ +'<div class="src">Le compteur de CO₂ indique les émissions de fabrication, en ordres de grandeur : t-shirt 7 kg, jean 25 kg, manteau 89 kg, robe 45 kg, pull 56 kg, baskets 20 kg (ADEME, Base Empreinte), ordinateur portable 183 kg et fixe 169 kg (ADEME, The Shift Project), télé 371 kg ('+L("https://greenly.earth/fr/leaf-media/data-stories/l-impact-environnemental-de-nos-smartphones-ordinateurs-et-televisions","Greenly, d’après l’ADEME")+'), téléphone environ 80 kg, voiture environ 3,7 tonnes ('+L("https://greenly.earth/blog/secteurs/empreinte-carbone-voiture-thermique","Greenly")+'). Les autres objets (peluche, lampe, livres, casque, tablette, manette, appareil photo, vélo, sac) sont des estimations faites pour le jeu, sans source précise.</div>'
+ +'<button class="go" id="re">Rejouer</button></div>';
+ document.getElementById("ov").classList.add("on");
+ document.getElementById("re").onclick=start;
+}
+start();
+</script>
+</body>
+</html>
