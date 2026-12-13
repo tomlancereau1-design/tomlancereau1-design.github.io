@@ -5,6 +5,10 @@
 <style>html,body{margin:0;height:100%;background:#0e1114;overflow:hidden;touch-action:none}canvas{display:block;width:100%;height:100%}</style>
 </head><body><canvas id="c"></canvas>
 <script>
+/* ===== CLASSEMENT EN LIGNE (optionnel) =====
+   Laisse vide pour désactiver. Colle l'URL du projet et la clé "anon" (publique).
+   Ne mets JAMAIS la clé "service_role" ici. Script SQL : ligne_supabase.sql */
+const SB={url:'https://pzaxgimbvztmhnecbzkp.supabase.co',key:'sb_publishable_4Ityn4soX0fCHmu4Je9E4A_Mx60OO93v'};
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 if(typeof CanvasRenderingContext2D!=='undefined')CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.max(0,Math.min(r||0,Math.abs(w)/2,Math.abs(h)/2));this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
 let W,H,hy,by,LW,U;
@@ -56,6 +60,20 @@ save.set=Object.assign({vol:1,mus:1,vib:1,gfx:1,sens:1,shk:1,mute:0},save.set||{
 function vib(n){if(save.set.vib&&navigator.vibrate)navigator.vibrate(n)}
 let rstT=-9;
 function resetAll(){const k=save.set;save.coins=0;save.skin=0;save.own=[0];save.up={mag:0,x2:0,board:0,luck:0};save.boards=1;save.mis=[0,2,3];save.mp=[0,0,0];save.set=k;best=0;try{localStorage.setItem('ligne_best',0)}catch(e){}sv();toast('Progression effacée')}
+if(!save.dev)save.dev=(typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
+const lb={rows:[],st:'idle',msg:''};
+const sbH=()=>({apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json'}),sbU=f=>SB.url.replace(/\/$/,'')+'/rest/v1/rpc/'+f;
+function lbLoad(){if(!SB.url||!SB.key){lb.st='off';return}lb.st='load';
+  fetch(sbU('ligne_top'),{method:'POST',headers:sbH(),body:JSON.stringify({p_limit:20})}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
+    .then(j=>{lb.rows=Array.isArray(j)?j:[];lb.st='ok'}).catch(e=>{lb.st='err';lb.msg=String(e.message||e)})}
+function lbPost(sc){if(!SB.url||!SB.key||!save.pseudo)return;
+  fetch(sbU('ligne_submit'),{method:'POST',headers:sbH(),body:JSON.stringify({p_device:save.dev,p_pseudo:save.pseudo,p_score:sc})})
+    .then(r=>{if(!r.ok)throw new Error(r.status);save.sub=Math.max(save.sub||0,sc);sv();toast('Score envoyé au classement !');if(scr==='lb')lbLoad()}).catch(()=>toast('Envoi du score impossible'))}
+function askPseudo(){const i=document.createElement('input');i.maxLength=16;i.value=save.pseudo||'';i.placeholder='Ton pseudo (2-16)';
+  i.style.cssText='position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);width:min(80vw,320px);padding:14px;font:600 18px system-ui;border-radius:12px;border:2px solid #e6c27a;background:#14181d;color:#e8ecf1;text-align:center;z-index:9';
+  document.body.appendChild(i);i.focus();
+  i.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')i.blur()});
+  i.addEventListener('blur',()=>{const v=i.value.trim().slice(0,16);i.remove();if(v.length>=2){save.pseudo=v;sv();toast('Pseudo : '+v);if(best>0)lbPost(best);lbLoad()}else toast('Pseudo trop court (2 minimum)')},{once:true})}
 const EVN={rev:['INVERSION !','#ff7a59',6],dark:['NUIT NOIRE !','#aab2be',6],turbo:['TURBO !','#7fd0ff',5],rain:['PLUIE D’OR !','#e6c27a',6]};
 function startEv(){const k=Object.keys(EVN)[rnd(4)];ev.k=k;ev.t=EVN[k][2];toast(EVN[k][0],2);flash=.25;sw(180,700,.3,'sawtooth',.05);nz(.3,.1,1200)}
 function bomb(){let n=0;for(const o of obs)if(o.z<FAR+4&&o.z>-2){n++;const z=Math.max(o.z,-1);boom(sx(o.l,z),sy(1,z),12,1);o.z=-99}
@@ -98,7 +116,7 @@ function crash(){
   if(st!=='play')return;st='dying';dyT=1.2;shake=.6;flash=.7;
   const x=W/2+P.x*LW,y=by-U*.6;boom(x,y,120);boom(x,y-U*.3,50,1);
   snd(200,.1,'square',.06);nz(.8,.25,2500);sw(220,40,.7,'sawtooth',.09);
-  save.coins+=cn-bk;bk=cn;mev('score',score,1);sv();vib(200);if(score>best){best=score;try{localStorage.setItem('ligne_best',best)}catch(e){}}
+  save.coins+=cn-bk;bk=cn;if(SB.url&&score>0){if(save.pseudo){if(score>(save.sub||0))lbPost(score)}else toast('Choisis un pseudo dans Classement pour publier ton score',4)}mev('score',score,1);sv();vib(200);if(score>best){best=score;try{localStorage.setItem('ligne_best',best)}catch(e){}}
 }
 function update(dt){
   speed=13+dist*.009;
@@ -394,6 +412,22 @@ function draw(){btns=[];
         ['Effacer la progression',clock-rstT<3?'Confirmer ?':'',()=>{if(clock-rstT<3){rstT=-9;resetAll()}else{rstT=clock;toast('Touche encore pour confirmer',3)}}]];
       RW.forEach((r,i)=>{const cx=Math.floor(i/per),cy=i%per;addRow('set'+i,x0+cx*(rw+10),top+cy*(rh+6),rw,rh,r[0],r[1],()=>{r[2]();sv()},null,i===7&&clock-rstT<3)});
       addBtn('Retour',W/2-bw/2,H-bh-pad,bw,bh,()=>{scr='main'},1);
+    }else if(st==='menu'&&scr==='lb'){
+      const bh=Math.max(44,Math.min(m*.1,H*.11)),pad=Math.max(12,H*.03),gp=Math.max(8,bh*.2),rx=W/2-bw*.54,rw=bw*1.08;
+      txt('Classement',H*.11,ts*.6,'#e8ecf1',700);
+      const y2=H-bh-pad,y1=y2-bh-gp,top=H*.17,rh=Math.max(24,Math.min(m*.075,(y1-top-8)/9-3));
+      if(!SB.url||!SB.key){txt('Classement en ligne non configuré',H*.35,m*.04,'#e6c27a',600);txt('Renseigne SB.url et SB.key en haut du fichier',H*.41,m*.032,'#8b95a3')}
+      else if(lb.st==='load'&&!lb.rows.length)txt('Chargement…',H*.4,m*.045,'#aab2be');
+      else if(lb.st==='err'&&!lb.rows.length)txt('Connexion impossible ('+lb.msg+')',H*.4,m*.038,'#a8514b');
+      else if(!lb.rows.length)txt('Aucun score pour le moment',H*.4,m*.04,'#aab2be');
+      const nr=Math.min(lb.rows.length,Math.max(0,Math.floor((y1-top-8)/(rh+3))));
+      for(let i=0;i<nr;i++){const q=lb.rows[i],y=top+i*(rh+3),me=q.pseudo===save.pseudo&&q.score===save.sub,f=Math.max(12,Math.min(rh*.5,rw*.045));
+        g.fillStyle=me?'rgba(230,194,122,.18)':'rgba(255,255,255,.07)';g.beginPath();g.roundRect(rx,y,rw,rh,rh*.3);g.fill();
+        g.textBaseline='middle';g.font='600 '+f+'px system-ui,sans-serif';g.textAlign='left';g.fillStyle=i<3?['#e6c27a','#cfd6df','#d9a06b'][i]:'#8b95a3';g.fillText('#'+(i+1),rx+rh*.3,y+rh/2+1);
+        g.fillStyle=me?'#e6c27a':'#e8ecf1';g.fillText(String(q.pseudo).slice(0,16),rx+rh*1.5,y+rh/2+1);g.textAlign='right';g.fillText(q.score,rx+rw-rh*.3,y+rh/2+1);g.textBaseline='alphabetic'}
+      addBtn(save.pseudo?'Pseudo : '+save.pseudo:'Choisir un pseudo',rx,y1,rw/2-gp/2,bh,askPseudo,save.pseudo?0:1);
+      addBtn('Actualiser',rx+rw/2+gp/2,y1,rw/2-gp/2,bh,lbLoad,0);
+      addBtn('Retour',W/2-bw/2,y2,bw,bh,()=>{scr='main'},0);
     }else if(st==='menu'&&scr==='shop'){
       const L=W>H*1.1,bh=Math.max(44,Math.min(m*.1,H*.11)),pad=Math.max(12,H*.03),th=Math.max(36,Math.min(m*.07,H*.09));
       const ty=L?H*.2:H*.15,rx=L?W*.42:W/2-bw*.54,rw=L?W*.54:bw*1.08;
@@ -440,10 +474,10 @@ function draw(){btns=[];
         txt(score+' pts · '+cn+' pièces',H*.265,m*.04,'#aab2be');
         txt(score>=best&&score>0?'Nouveau record !':'Record : '+best,H*.31,m*.035,'#e6c27a',600);
       }else if(st==='menu'&&best)txt('Record : '+best,H*.27,m*.04,'#aab2be');
-      const B=st==='menu'?[['Jouer',startGame,1],['Boutique',()=>{scr='shop'}],['Missions',()=>{scr='mis'}],['Comment jouer',()=>{scr='help'}]]
+      const B=st==='menu'?[['Jouer',startGame,1],['Boutique',()=>{scr='shop'}],['Missions',()=>{scr='mis'}],['Classement',()=>{scr='lb';lbLoad()}],['Comment jouer',()=>{scr='help'}]]
         :st==='over'?[...(rv<2?[['Continuer · '+100*(rv+1)+' pièces',revive,1]]:[]),['Rejouer',startGame,rv>=2?1:0],['Boutique',()=>{toMenu();scr='shop'}],['Menu',toMenu]]
         :[['Reprendre',()=>{paused=false},1],['Recommencer',restart],['Menu',toMenu]];
-      const C=col(B.length);B.forEach((b,i)=>addBtn(b[0],...C[i],b[1],b[2]));
+      const C=st==='menu'&&B.length===5?(()=>{const bh=Math.max(42,Math.min(m*.1,H*.5/3.3)),gp=bh*.3,x=W/2-bw/2,hw=(bw-gp)/2,y=H*.34;return[[x,y,bw,bh],[x,y+bh+gp,hw,bh],[x+hw+gp,y+bh+gp,hw,bh],[x,y+2*(bh+gp),hw,bh],[x+hw+gp,y+2*(bh+gp),hw,bh]]})():col(B.length);B.forEach((b,i)=>addBtn(b[0],...C[i],b[1],b[2]));
     }
     if((st==='menu'||paused)&&scr!=='set'){const r=Math.max(20,m*.04),x=r+fs*.6,y=r+fs*.6;g.fillStyle=dn==='gear'?'rgba(255,255,255,.25)':'rgba(255,255,255,.1)';g.beginPath();g.arc(x,y,r,0,7);g.fill();
       g.strokeStyle='#e8ecf1';g.fillStyle='#e8ecf1';g.lineWidth=2;
