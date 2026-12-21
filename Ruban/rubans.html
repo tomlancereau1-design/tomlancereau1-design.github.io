@@ -26,11 +26,18 @@ input,button{font:inherit;padding:8px;border-radius:8px;border:0;margin:4px}
 Bots <input id="bots" type="number" min="0" max="30" value="6" style="width:60px"><br>
 <label><input id="re" type="checkbox" checked> Les bots réapparaissent</label><br>
 <button id="apply">Appliquer</button></fieldset>
-<p id="msg"></p></div>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<p id="msg"></p><b>Meilleurs joueurs</b><ol id="top" style="text-align:left"></ol></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d');
-const W0=3000,PREFIX='rubans-tl-';
+// ===== À REMPLIR (Supabase) =====
+const SUPABASE_URL='https://TON-PROJET.supabase.co';
+const SUPABASE_KEY='TA_CLE_PUBLISHABLE_OU_ANON';
+// ================================
+const sb=window.supabase&&!SUPABASE_URL.includes('TON-PROJET')?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+const W0=3000;
+let myScore=0,myName='';
 const SKINS=[['#2ff3c0','#0f9d8a'],['#ff7a6b','#ffd0b0'],['#ffd23f','#222'],['#f44','#fa0','#ee3','#4c4','#38f','#a4f'],['#bfefff','#4aa8e0'],['#fff','#333']];
 const snakes=new Map(),guests=new Map();
 let food=[],nextId=0,isHost=false,myId=0,conn=null,skin=0,angle=0,boost=false,alive=false,cam=[1500,1500],last={s:[],f:[]};
@@ -44,7 +51,7 @@ function spawn(n,k,bot){
   for(let t=0;t<30;t++){x=rnd(300,W0-300);y=rnd(300,W0-300);
     if([...snakes.values()].every(s=>Math.hypot(x-s.p[0][0],y-s.p[0][1])>300))break}
   const a=Math.atan2(W0/2-y,W0/2-x);
-  snakes.set(++nextId,{n,k,bot,a,t:a,boost:false,len:20,p:[[x,y]]});
+  snakes.set(++nextId,{n,k,bot,a,t:a,boost:false,len:20,pts:0,p:[[x,y]]});
   return nextId;
 }
 function resetBots(){
@@ -86,14 +93,14 @@ function step(){
     if(s.bot&&$('re').checked)spawn(s.n,s.k,true)}
   for(const s of snakes.values()){const[x,y]=s.p[0];let gain=0;
     food=food.filter(f=>{if((x-f[0])**2+(y-f[1])**2>(20+f[2]*2)**2)return true;gain+=f[2];return false});
-    s.len=Math.min(250,s.len+gain*.6)}
+    s.pts+=gain;s.len=Math.min(250,s.len+gain*.6)}
   while(food.length<350)food.push(orb());
 }
 function tick(){
   const mine=snakes.get(myId);
   if(mine){mine.t=angle;mine.boost=boost}
   step();
-  const state={s:[...snakes].map(([i,s])=>[i,s.n,s.k,Math.floor(s.len),s.p.flat().map(Math.round)]),f:food.slice(-800).flat()};
+  const state={s:[...snakes].map(([i,s])=>[i,s.n,s.k,s.pts,s.p.flat().map(Math.round)]),f:food.slice(-800).flat()};
   for(const[c,info]of guests)if(c.open&&c.dataChannel.bufferedAmount<200000)c.send({...state,you:info.id});
   show({...state,you:myId});
 }
@@ -103,41 +110,75 @@ function join(id,n,k){
   if(snakes.has(id))return id;
   return spawn(String(n||'').trim().slice(0,12)||'Joueur',(k>>>0)%SKINS.length,false);
 }
+const wrap=dc=>({dataChannel:dc,get open(){return dc.readyState==='open'},send:o=>dc.send(JSON.stringify(o))});
+const parse=t=>{try{return JSON.parse(t)}catch{return null}};
+const gathered=pc=>new Promise(ok=>{if(pc.iceGatheringState==='complete')return ok();
+  pc.onicegatheringstatechange=()=>pc.iceGatheringState==='complete'&&ok();setTimeout(ok,2500)});
+let invite='';
 function create(){
   isHost=true;$('lobby').hidden=true;$('host').hidden=false;say('');
   resetBots();myId=join(myId,$('name').value,skin);
   new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)']))).onmessage=tick;
-  if(!window.Peer){$('code').textContent='Solo (réseau indisponible)';return}
+  if(!sb){$('code').textContent='Solo (Supabase non configuré)';return}
   const code=Math.random().toString(36).slice(2,7).padEnd(5,'x').toUpperCase();
-  const peer=new Peer(PREFIX+code);
-  peer.on('open',()=>$('code').textContent='Code : '+code);
-  peer.on('error',()=>$('code').textContent='Solo (réseau indisponible)');
-  peer.on('connection',c=>{
-    const info={id:0};guests.set(c,info);
-    c.on('data',m=>{
-      if(!m)return;
-      if(m.t==='join')info.id=join(info.id,m.n,m.k);
-      const s=snakes.get(info.id);
-      if(m.t==='in'&&s&&Number.isFinite(m.a)){s.t=m.a;s.boost=!!m.b}});
-    const bye=()=>{snakes.delete(info.id);guests.delete(c)};
-    c.on('close',bye);c.on('error',bye);
-  });
+  invite=location.origin+location.pathname+'?p='+code;
+  const ch=sb.channel('rubans-'+code);
+  ch.on('broadcast',{event:'offer'},async({payload})=>{
+    const pc=new RTCPeerConnection(ICE),info={id:0};
+    pc.ondatachannel=e=>{
+      const dc=e.channel,c=wrap(dc);guests.set(c,info);
+      dc.onmessage=ev=>{const m=parse(ev.data);if(!m)return;
+        if(m.t==='join')info.id=join(info.id,m.n,m.k);
+        const s=snakes.get(info.id);
+        if(m.t==='in'&&s&&Number.isFinite(m.a)){s.t=m.a;s.boost=!!m.b}};
+      const bye=()=>{snakes.delete(info.id);guests.delete(c)};
+      dc.onclose=bye;
+      pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState))bye()}};
+    await pc.setRemoteDescription(payload.sdp);
+    await pc.setLocalDescription(await pc.createAnswer());
+    await gathered(pc);
+    ch.send({type:'broadcast',event:'answer',payload:{to:payload.from,sdp:pc.localDescription}});
+  }).subscribe(st=>{
+    if(st==='SUBSCRIBED')$('code').textContent='Code : '+code+' — toucher pour copier le lien';
+    if(st==='CHANNEL_ERROR')$('code').textContent='Erreur Supabase (vérifie la clé)'});
 }
+$('code').onclick=()=>{if(invite)navigator.clipboard.writeText(invite).then(()=>$('code').textContent='Lien copié !',()=>prompt('Lien :',invite))};
 function connect(){
   const code=$('room').value.trim().toUpperCase();
   if(!code)return say('Entre le code de l’hôte.');
-  if(!window.Peer)return say('Réseau indisponible.');
+  if(!sb)return say('Supabase non configuré.');
   say('Connexion…');$('join').disabled=true;
-  const fail=t=>{say(t);$('join').disabled=false;$('lobby').hidden=false;$('again').hidden=true;$('menu').hidden=false;conn=null;alive=false};
-  const peer=new Peer();
-  peer.on('error',()=>{peer.destroy();fail('Partie introuvable ou réseau bloqué.')});
-  peer.on('open',()=>{
-    const c=peer.connect(PREFIX+code);
-    c.on('open',()=>{conn=c;say('');$('lobby').hidden=true;c.send({t:'join',n:$('name').value,k:skin})});
-    c.on('data',show);
-    c.on('close',()=>{peer.destroy();fail('L’hôte a quitté la partie.')});
-  });
+  const me=Math.random().toString(36).slice(2),pc=new RTCPeerConnection(ICE),dc=pc.createDataChannel('jeu');
+  const ch=sb.channel('rubans-'+code);
+  let done=false;
+  const fail=t=>{if(done)return;done=true;clearTimeout(timer);sb.removeChannel(ch);pc.close();
+    if(alive)submit();say(t);$('join').disabled=false;$('lobby').hidden=false;$('again').hidden=true;$('menu').hidden=false;conn=null;alive=false};
+  const timer=setTimeout(()=>fail('Pas de réponse : code faux, hôte parti ou réseau bloqué.'),15000);
+  dc.onopen=()=>{clearTimeout(timer);sb.removeChannel(ch);conn=wrap(dc);say('');$('lobby').hidden=true;conn.send({t:'join',n:$('name').value,k:skin})};
+  dc.onmessage=e=>{const m=parse(e.data);if(m)show(m)};
+  dc.onclose=()=>fail('L’hôte a quitté la partie.');
+  pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed')fail('Connexion directe bloquée par le réseau.')};
+  ch.on('broadcast',{event:'answer'},({payload})=>{if(payload.to===me)pc.setRemoteDescription(payload.sdp)})
+    .subscribe(async st=>{
+      if(st!=='SUBSCRIBED')return;
+      await pc.setLocalDescription(await pc.createOffer());await gathered(pc);
+      ch.send({type:'broadcast',event:'offer',payload:{from:me,sdp:pc.localDescription}})});
 }
+
+// ---------- Classement ----------
+async function loadTop(){
+  if(!sb)return;
+  const{data}=await sb.from('rubans_scores').select('pseudo,score').order('score',{ascending:false}).limit(10);
+  $('top').replaceChildren(...(data||[]).map(r=>{const li=document.createElement('li');li.textContent=r.pseudo+' : '+r.score;return li}));
+}
+async function submit(){
+  if(!sb||!myScore)return;
+  const score=myScore;myScore=0;
+  await sb.rpc('rubans_submit',{p_pseudo:myName,p_score:score});
+  loadTop();
+}
+loadTop();
+$('room').value=new URLSearchParams(location.search).get('p')||'';
 
 // ---------- Affichage et commandes ----------
 let prev=new Map(),stamp=0;
@@ -166,8 +207,8 @@ function show(st){
   events(st);
   prev=new Map(last.s.map(s=>[s[0],s[4]]));last=st;stamp=performance.now();
   const me=st.s.find(s=>s[0]===st.you);
-  if(me){alive=true;$('menu').hidden=true}
-  else if(alive){alive=false;$('menu').hidden=false;$('again').hidden=false}
+  if(me){alive=true;myScore=me[3];myName=me[1];$('menu').hidden=true}
+  else if(alive){alive=false;submit();$('menu').hidden=false;$('again').hidden=false}
 }
 function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
 const glows=new Map();
@@ -209,7 +250,7 @@ function draw(){
     if(v>=5){g.strokeStyle=c;g.lineWidth=2;g.beginPath();g.arc(x,y,r*1.5,now*3+y,now*3+y+4);g.stroke()}}
   g.globalCompositeOperation='source-over';
   for(const[id,n,k,len,p]of list){
-    const c=SKINS[k],turbo=id===last.you&&boost&&len>12;
+    const c=SKINS[k],turbo=id===last.you&&boost&&p.length>12;
     g.globalCompositeOperation='lighter';
     for(let i=0;i<p.length;i+=6)glow(p[i],p[i+1],turbo?42:28,c[0],turbo?.45:.25);
     g.globalCompositeOperation='source-over';
