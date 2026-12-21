@@ -67,7 +67,7 @@ function step(){
   for(const[id,s]of snakes){
     if(s.bot)think(id,s);
     const d=Math.atan2(Math.sin(s.t-s.a),Math.cos(s.t-s.a));
-    s.a+=Math.max(-.16,Math.min(.16,d));
+    const m=s.bot?.2:.32;s.a+=Math.max(-m,Math.min(m,d));
     let v=8;if(s.boost&&s.len>12){v=14;s.len-=.15}
     s.p.unshift([s.p[0][0]+Math.cos(s.a)*v,s.p[0][1]+Math.sin(s.a)*v]);
     if(s.p.length>s.len)s.p.length=Math.floor(s.len);
@@ -138,22 +138,27 @@ function connect(){
 }
 
 // ---------- Affichage et commandes ----------
+let prev=new Map(),stamp=0;
 function show(st){
-  last=st;
+  prev=new Map(last.s.map(s=>[s[0],s[4]]));last=st;stamp=performance.now();
   const me=st.s.find(s=>s[0]===st.you);
-  if(me){alive=true;cam=[me[4][0],me[4][1]];$('menu').hidden=true}
+  if(me){alive=true;$('menu').hidden=true}
   else if(alive){alive=false;$('menu').hidden=false;$('again').hidden=false}
-  draw();
 }
 function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
 function draw(){
   const W=cv.width=innerWidth,H=cv.height=innerHeight,z=Math.min(1,Math.max(W,H)/1100);
+  const t=Math.min(1,(performance.now()-stamp)/40);
+  const snakesNow=last.s.map(([id,n,k,len,p])=>{const o=prev.get(id);
+    return[id,n,k,len,o?p.map((v,i)=>i<o.length?o[i]+(v-o[i])*t:v):p]});
+  const me=snakesNow.find(s=>s[0]===last.you);
+  if(me)cam=[me[4][0],me[4][1]];
   g.save();g.translate(W/2,H/2);g.scale(z,z);g.translate(-cam[0],-cam[1]);
   g.strokeStyle='#1d2533';g.lineWidth=2;g.beginPath();
   for(let i=100;i<W0;i+=100){g.moveTo(i,0);g.lineTo(i,W0);g.moveTo(0,i);g.lineTo(W0,i)}
   g.stroke();g.strokeStyle='#f55';g.lineWidth=8;g.strokeRect(0,0,W0,W0);
   for(let i=0;i<last.f.length;i+=2)dot(last.f[i],last.f[i+1],5,`hsl(${last.f[i]*7%360},80%,65%)`);
-  for(const[,n,k,,p]of last.s){
+  for(const[,n,k,,p]of snakesNow){
     const c=SKINS[k];
     for(let i=p.length-2;i>=0;i-=2)dot(p[i],p[i+1],11,c[Math.floor(i/8)%c.length]);
     const a=p.length>3?Math.atan2(p[1]-p[3],p[0]-p[2]):0;
@@ -172,15 +177,32 @@ $('create').onclick=create;$('join').onclick=connect;$('apply').onclick=resetBot
 $('again').onclick=()=>{document.activeElement.blur();
   if(isHost)myId=join(myId,$('name').value,skin);
   else if(conn)conn.send({t:'join',n:$('name').value,k:skin})};
-const aim=e=>angle=Math.atan2(e.clientY-innerHeight/2,e.clientX-innerWidth/2);
-cv.onpointermove=aim;
-cv.onpointerdown=e=>{aim(e);if(e.pointerType==='mouse')boost=true};
-addEventListener('pointerup',e=>{if(e.pointerType==='mouse')boost=false});
-const b=$('boost');b.onpointerdown=()=>boost=true;b.onpointerup=b.onpointercancel=b.onpointerleave=()=>boost=false;
-onkeydown=e=>{if(e.code==='Space'&&alive){e.preventDefault();boost=true}};
-onkeyup=e=>{if(e.code==='Space')boost=false};
-setInterval(()=>{if(conn&&conn.open&&alive)conn.send({t:'in',a:angle,b:boost})},50);
-draw();
+let origin=null,finger=null,mouseBoost=false,keyBoost=false,btnBoost=false;
+const keys=new Set(),sync=()=>boost=mouseBoost||keyBoost||btnBoost;
+const DIRS={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]};
+const aimMouse=e=>{const x=e.clientX-innerWidth/2,y=e.clientY-innerHeight/2;if(Math.hypot(x,y)>12)angle=Math.atan2(y,x)};
+cv.onpointerdown=e=>{
+  if(e.pointerType==='mouse'){aimMouse(e);mouseBoost=true;sync()}
+  else if(finger===null){finger=e.pointerId;origin=[e.clientX,e.clientY]}};
+cv.onpointermove=e=>{
+  if(e.pointerType==='mouse')return aimMouse(e);
+  if(e.pointerId!==finger)return;
+  const x=e.clientX-origin[0],y=e.clientY-origin[1],d=Math.hypot(x,y);
+  if(d<8)return;
+  angle=Math.atan2(y,x);
+  if(d>35){origin[0]+=x*(1-35/d);origin[1]+=y*(1-35/d)}};
+const release=e=>{if(e.pointerType==='mouse'){mouseBoost=false;sync()}else if(e.pointerId===finger)finger=null};
+addEventListener('pointerup',release);addEventListener('pointercancel',release);
+function steer(){let x=0,y=0;for(const k of keys){x+=DIRS[k][0];y+=DIRS[k][1]}if(x||y)angle=Math.atan2(y,x)}
+onkeydown=e=>{if(!alive)return;
+  if(e.code==='Space'){e.preventDefault();keyBoost=true;sync()}
+  else if(DIRS[e.code]){e.preventDefault();keys.add(e.code);steer()}};
+onkeyup=e=>{if(e.code==='Space'){keyBoost=false;sync()}else if(keys.delete(e.code))steer()};
+onblur=()=>{keys.clear();mouseBoost=keyBoost=btnBoost=false;sync()};
+const b=$('boost');b.onpointerdown=()=>{btnBoost=true;sync()};
+b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{btnBoost=false;sync()};
+setInterval(()=>{if(conn&&conn.open&&alive)conn.send({t:'in',a:angle,b:boost})},33);
+(function frame(){draw();requestAnimationFrame(frame)})();
 </script>
 </body>
 </html>
