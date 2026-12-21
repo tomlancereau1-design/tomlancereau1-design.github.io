@@ -67,7 +67,7 @@ function step(){
   for(const[id,s]of snakes){
     if(s.bot)think(id,s);
     const d=Math.atan2(Math.sin(s.t-s.a),Math.cos(s.t-s.a));
-    const m=s.bot?.2:.32;s.a+=Math.max(-m,Math.min(m,d));
+    s.a=s.bot?s.a+Math.max(-.2,Math.min(.2,d)):s.t;
     let v=8;if(s.boost&&s.len>12){v=14;s.len-=.15}
     s.p.unshift([s.p[0][0]+Math.cos(s.a)*v,s.p[0][1]+Math.sin(s.a)*v]);
     if(s.p.length>s.len)s.p.length=Math.floor(s.len);
