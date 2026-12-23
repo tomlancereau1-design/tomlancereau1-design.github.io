@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Vérification du pseudo</title>
+</head>
+<body style="margin:0;background:#0a0507;color:#fff;font:18px/1.5 sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center">
+<p id="dit">Vérification du pseudo…</p>
+<script>
+/* À poser à côté de index.html sur le site NEON GAMES.
+   Lit l'identifiant que Bubble Merge a rangé dans ce navigateur et le renvoie au site Bonne Question, et à lui seul.
+   Ne modifie rien et n'envoie rien ailleurs. */
+var SITE = 'https://bonne-question.pages.dev';
+var jeton = location.hash.slice(1), id = '';
+try { id = localStorage.getItem('gelee_id') || ''; } catch (e) {}
+if (/^[0-9a-f]{8}$/.test(jeton)) location.replace(SITE + '/#lien-' + jeton + '-' + (id || 'rien'));
+else document.getElementById('dit').textContent = 'Ouvre cette page depuis ton profil sur Bonne Question.';
+</script>
+</body>
+</html>
